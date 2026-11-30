@@ -16,11 +16,13 @@ import { SubmitButton } from '../../../../src/components/submit-button';
 import { ConfirmSubmit } from '../../../../src/components/confirm-submit';
 import { DownloadButton } from '../../../../src/components/download-button';
 import { CopySearchLink } from '../../../../src/components/copy-search-link';
+import { SavedSearches } from '../../../../src/components/saved-searches';
 
 export default function Fixture() {
  const [submitted,setSubmitted]=useState(0);
  return <main className="workspace"><div className="workspace-content"><div className="auth-page"><div className="auth-card">
   <h1>브라우저 테스트</h1>
+  <SavedSearches account="test-user" path="/" query="?q=TEST"/>
   <CopySearchLink href="/account/organizations/test-only/patents?country=KR&status=granted"/>
   <section aria-label="특허 현황 시험"><PatentStatusOverview counts={{total:120,byStatus:{unknown:80,granted:12,pending:28}}} search={parsePatentSearch({status:'granted',country:'US',page:'2'})}/></section>
   <section aria-label="국가별 현황 시험"><PatentCountryOverview countries={[{country:"KR",count:600},{country:"US",count:300},{country:"JP",count:100}]} sampleCount={1000} totalCount={1400} search={parsePatentSearch({country:'US',status:'granted',page:'2'})}/></section>

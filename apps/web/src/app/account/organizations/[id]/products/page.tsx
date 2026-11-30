@@ -1,3 +1,4 @@
+import { SavedSearches } from '@/components/saved-searches';
 import { CopySearchLink } from '@/components/copy-search-link';
 import Link from '@/components/navigation-link';
 import { patentAccess } from '@/lib/patents/access';
@@ -10,7 +11,7 @@ import { revenueFilterOptions, revenueFilter, productListQuery, previousRevenueY
 import { ProductForm } from './form';
 import { ProductListItem } from './product-list-item';
 export default async function Products({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{q?:string;page?:string;deleted?:string;revenue?:string}>}) {
- const {id}=await params,flags=await searchParams,{supabase,organization,canWrite}=await patentAccess(id);
+ const {id}=await params,flags=await searchParams,{supabase,organization,accountId,canWrite}=await patentAccess(id);
  const filter=revenueFilter(flags.revenue),previousYear=previousRevenueYear(new Date());
  const {q,page}=productReturnContext(flags.q,filter,flags.page);
  const size=productPageSize;
@@ -40,6 +41,7 @@ export default async function Products({params,searchParams}:{params:Promise<{id
   {q&&<li>제품명 <strong>{q}</strong> <Link href={productListQuery('',filter,1)}>검색어 지우기</Link></li>}
   {filter&&<li>매출 <strong>{revenueFilterOptions.find(option => option.value===filter)?.label}</strong> <Link href={productListQuery(q,'',1)}>매출 필터 해제</Link></li>}
  </ul>}
+ <SavedSearches account={accountId} path={`/account/organizations/${id}/products`} query={q || filter ? productListQuery(q,filter,1) : null}/>
  {(q||filter) && <CopySearchLink key={productListQuery(q,filter,1)} href={`/account/organizations/${id}/products${productListQuery(q,filter,1)}`}/>}
  {error||count===null?<LoadError message="제품 목록을 불러오지 못했습니다."/>:<>
   <p>{q||filter?'검색 결과':'등록된 제품'} 전체 {count.toLocaleString('ko-KR')}개{list.length>0&&` · ${info.firstItem.toLocaleString('ko-KR')}–${info.lastItem.toLocaleString('ko-KR')}번째 표시`}</p>

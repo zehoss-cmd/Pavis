@@ -1,3 +1,4 @@
+import { SavedSearches } from '@/components/saved-searches';
 import { CopySearchLink } from '@/components/copy-search-link';
 import { PatentSearchForm } from './search-form';
 import { LoadError } from '@/components/load-error';
@@ -16,7 +17,7 @@ import { patentStatuses } from '@/lib/patents/search';
 
 export default async function Patents({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<SearchParams>}) {
   const {id}=await params, flags=await searchParams;
-  const {supabase,organization,canWrite}=await patentAccess(id);
+  const {supabase,organization,accountId,canWrite}=await patentAccess(id);
   const search=parsePatentSearch(flags);
   const from=(search.page-1)*pageSize;
   function filteredPatents(head=false) {
@@ -67,6 +68,7 @@ export default async function Patents({params,searchParams}:{params:Promise<{id:
       {search.status&&<li>법적 상태 <strong>{statusLabels[search.status]}</strong> <Link href={patentPageQuery({...search,status:''},1)}>법적 상태 해제</Link></li>}
       <li>정렬 <strong>{sortLabel}</strong></li>
     </ul>
+ <SavedSearches account={accountId} path={`/account/organizations/${id}/patents`} query={filtered || search.sort!=='newest' ? patentPageQuery(search,1) : null}/>
  {(filtered||search.sort!=='newest') && <CopySearchLink key={patentPageQuery(search,1)} href={`/account/organizations/${id}/patents${patentPageQuery(search,1)}`}/>}
     {!assetError&&<div className="patent-export"><DownloadButton href={`/account/organizations/${id}/patents/export${patentPageQuery(search,1)}`} filename="pavis-patents.csv" format="csv">검색 결과 CSV 다운로드</DownloadButton><p>현재 적용된 검색 조건의 전체 결과를 최대 1,000건까지 내려받습니다. 1,000건을 초과하면 조건을 좁혀 주세요.</p></div>}
     {assetError||count===null ? <LoadError message="특허 목록을 불러오지 못했습니다."/> : <><p>{filtered?'검색 결과':'등록된 특허'} 전체 {count.toLocaleString('ko-KR')}건{assets.length>0&&` · ${(from+1).toLocaleString('ko-KR')}–${(from+assets.length).toLocaleString('ko-KR')}번째 표시`}</p>{assets.length ? <><ul className="asset-list">{assets.map((asset:Pick<Asset,'id'|'title'|'jurisdiction'|'application_number'|'legal_status'>)=><li key={asset.id}><Link href={`/account/organizations/${id}/patents/${asset.id}${detailSearch}`}><strong>{asset.title}</strong><span>{asset.jurisdiction} · {asset.application_number || '출원번호 미입력'} · {statusLabels[asset.legal_status] || '미확인'}</span></Link></li>)}</ul></> : <EmptyState title={search.page>1 ? '이 페이지에 특허가 없습니다' : filtered ? '검색 결과가 없습니다' : '아직 등록된 특허가 없습니다'} description={search.page>1 ? '같은 검색 조건에서 볼 수 있는 페이지로 이동할 수 있습니다.' : filtered ? '검색어 또는 필터를 바꿔 다시 찾아보세요.' : canWrite ? familyError ? '패밀리 목록을 불러온 뒤 직접 등록할 수 있습니다. 잠시 후 다시 시도해 주세요.' : '직접 등록하거나 파일을 가져와 특허 관리를 시작하세요.' : '특허 등록은 조직 관리자 또는 IP 관리자에게 문의해 주세요.'} action={search.page>1 ? {href:pageHref(last),label:`${last}페이지로 돌아가기`} : filtered ? {href:`/account/organizations/${id}/patents`,label:'검색 초기화'} : canWrite && !familyError ? {href:'#register-patent',label:'특허 등록하기'} : undefined}/>}</>}

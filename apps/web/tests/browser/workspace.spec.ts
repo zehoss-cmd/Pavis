@@ -464,3 +464,15 @@ test('검색 링크 복사 실패 시 현재 검색 주소를 직접 복사할 �
  await expect(page.getByRole('textbox',{name:'검색 링크'}))
   .toHaveValue(new URL('/account/organizations/test-only/patents?country=KR&status=granted',page.url()).href);
 });
+
+test('검색 즐겨찾기를 저장하고 새로고침 후 다시 열거나 삭제한다',async ({page})=>{
+ await page.goto('/');
+ await page.getByRole('button',{name:'현재 검색 저장'}).click();
+ await page.reload();
+ const saved=page.getByRole('region',{name:'검색 즐겨찾기'});
+ await expect(saved.getByRole('button',{name:'현재 검색 저장'})).toBeDisabled();
+ await saved.getByRole('link',{name:'TEST',exact:true}).click();
+ await expect(page).toHaveURL(/\?q=TEST$/);
+ await saved.getByRole('button',{name:'TEST 삭제'}).click();
+ await expect(saved.getByRole('link',{name:'TEST',exact:true})).toHaveCount(0);
+});
