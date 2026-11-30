@@ -1,3 +1,4 @@
+import { CopySearchLink } from '@/components/copy-search-link';
 import Link from '@/components/navigation-link';
 import { patentAccess } from '@/lib/patents/access';
 import { LoadError } from '@/components/load-error';
@@ -39,6 +40,7 @@ export default async function Products({params,searchParams}:{params:Promise<{id
   {q&&<li>제품명 <strong>{q}</strong> <Link href={productListQuery('',filter,1)}>검색어 지우기</Link></li>}
   {filter&&<li>매출 <strong>{revenueFilterOptions.find(option => option.value===filter)?.label}</strong> <Link href={productListQuery(q,'',1)}>매출 필터 해제</Link></li>}
  </ul>}
+ {(q||filter) && <CopySearchLink key={productListQuery(q,filter,1)} href={`/account/organizations/${id}/products${productListQuery(q,filter,1)}`}/>}
  {error||count===null?<LoadError message="제품 목록을 불러오지 못했습니다."/>:<>
   <p>{q||filter?'검색 결과':'등록된 제품'} 전체 {count.toLocaleString('ko-KR')}개{list.length>0&&` · ${info.firstItem.toLocaleString('ko-KR')}–${info.lastItem.toLocaleString('ko-KR')}번째 표시`}</p>
   {list.length>0

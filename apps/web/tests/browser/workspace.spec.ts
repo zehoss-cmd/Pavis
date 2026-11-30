@@ -453,3 +453,14 @@ test('import recovery filters rows, copies issues and chooses a corrected file',
  await page.getByRole('button',{name:'파일 검토',exact:true}).click();
  await expect(page.getByRole('button',{name:'확인 후 등록'})).toBeVisible();
 });
+
+test('검색 링크 복사 실패 시 현재 검색 주소를 직접 복사할 수 있다', async ({page}) => {
+ await page.addInitScript(() => {
+  Object.defineProperty(navigator,'clipboard',{value:{writeText:async()=>{throw new Error('denied');}}});
+ });
+ await page.goto('/');
+ await page.getByRole('button',{name:'검색 링크 복사'}).click();
+ await expect(page.getByText('아래 주소를 직접 복사해 주세요.')).toBeVisible();
+ await expect(page.getByRole('textbox',{name:'검색 링크'}))
+  .toHaveValue(new URL('/account/organizations/test-only/patents?country=KR&status=granted',page.url()).href);
+});
