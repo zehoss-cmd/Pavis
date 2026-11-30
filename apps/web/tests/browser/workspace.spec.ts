@@ -473,6 +473,12 @@ test('검색 즐겨찾기를 저장하고 새로고침 후 다시 열거나 삭�
  await expect(saved.getByRole('button',{name:'현재 검색 저장'})).toBeDisabled();
  await saved.getByRole('link',{name:'TEST',exact:true}).click();
  await expect(page).toHaveURL(/\?q=TEST$/);
- await saved.getByRole('button',{name:'TEST 삭제'}).click();
- await expect(saved.getByRole('link',{name:'TEST',exact:true})).toHaveCount(0);
+ await saved.getByRole('button',{name:'TEST 이름 변경'}).click();
+ await saved.getByLabel('즐겨찾기 이름').fill('내 TEST 검색');
+ await saved.getByRole('button',{name:'이름 저장'}).click();
+ await page.reload();
+ const renamed=saved.getByRole('link',{name:'내 TEST 검색',exact:true});
+ await expect(renamed).toHaveAttribute('href','/?q=TEST');
+ await saved.getByRole('button',{name:'내 TEST 검색 삭제'}).click();
+ await expect(renamed).toHaveCount(0);
 });
