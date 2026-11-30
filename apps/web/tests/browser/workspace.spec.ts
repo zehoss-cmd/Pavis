@@ -509,3 +509,10 @@ test('기존 검색 즐겨찾기를 상단에 고정하고 해제한다',async (
  await expect(pinned).toHaveAttribute('aria-pressed','false');
  await expect(saved.getByRole('link').first()).toHaveText('TEST');
 });
+
+test('목록 결과 바로가기가 검색 결과 제목으로 이동한다',async ({page})=>{
+ await page.goto('/');
+ await page.getByRole('link',{name:'목록 결과 보기'}).click();
+ await expect(page).toHaveURL(/#asset-list-results$/);
+ await expect(page.getByRole('heading',{name:'검색 결과 전체 25건'})).toBeInViewport();
+});

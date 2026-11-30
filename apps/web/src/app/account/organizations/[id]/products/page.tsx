@@ -1,3 +1,4 @@
+import { AssetListResults, assetListResultsAnchor } from '@/components/asset-list-results';
 import { SavedSearches } from '@/components/saved-searches';
 import { CopySearchLink } from '@/components/copy-search-link';
 import Link from '@/components/navigation-link';
@@ -30,7 +31,7 @@ export default async function Products({params,searchParams}:{params:Promise<{id
  const list=(result.data||[]) as Product[];
  const link=(n:number)=>productListQuery(q,filter,n);
  const info=productPageInfo(page,count??0,list.length);
- return <main className="auth-page"><div className="auth-card patent-card"><p className="eyebrow">PRODUCT ASSETS</p><h1>제품 자산</h1><p>{organization.name}의 제품과 매출 기준연도 정보를 관리합니다.</p><nav className="patent-actions" aria-label="제품 자산 빠른 메뉴">{canWrite && <a className="patent-action" href="#register-product"><span className="patent-action-copy"><strong>제품 등록</strong><small>새 제품 정보 입력</small></span></a>}<Link className="patent-action" href={`/account/organizations/${id}/patents`}><span className="patent-action-copy"><strong>특허 자산 보기</strong><small>보유 특허 관리</small></span></Link>{canWrite&&<Link className="patent-action" href={`/account/organizations/${id}/recycle-bin`}><span className="patent-action-copy"><strong>휴지통</strong><small>삭제한 제품 복구</small></span></Link>}</nav>
+ return <main className="auth-page"><div className="auth-card patent-card"><p className="eyebrow">PRODUCT ASSETS</p><h1>제품 자산</h1><p>{organization.name}의 제품과 매출 기준연도 정보를 관리합니다.</p><nav className="patent-actions" aria-label="제품 자산 빠른 메뉴"><a className="patent-action" href={assetListResultsAnchor}>목록 결과 보기</a>{canWrite && <a className="patent-action" href="#register-product"><span className="patent-action-copy"><strong>제품 등록</strong><small>새 제품 정보 입력</small></span></a>}<Link className="patent-action" href={`/account/organizations/${id}/patents`}><span className="patent-action-copy"><strong>특허 자산 보기</strong><small>보유 특허 관리</small></span></Link>{canWrite&&<Link className="patent-action" href={`/account/organizations/${id}/recycle-bin`}><span className="patent-action-copy"><strong>휴지통</strong><small>삭제한 제품 복구</small></span></Link>}</nav>
  {flags.deleted&&<p className="form-message" role="status">제품을 삭제했습니다. 30일 이내에 휴지통에서 복구할 수 있습니다.</p>}
  <nav className={styles.filters} aria-label="제품 매출 빠른 필터">
   {revenueFilterOptions.map(({value,label}) => <Link key={value} className="asset-overview-link"
@@ -43,20 +44,21 @@ export default async function Products({params,searchParams}:{params:Promise<{id
  </ul>}
  <SavedSearches account={accountId} path={`/account/organizations/${id}/products`} query={q || filter ? productListQuery(q,filter,1) : null}/>
  {(q||filter) && <CopySearchLink key={productListQuery(q,filter,1)} href={`/account/organizations/${id}/products${productListQuery(q,filter,1)}`}/>}
- {error||count===null?<LoadError message="제품 목록을 불러오지 못했습니다."/>:<>
-  <p>{q||filter?'검색 결과':'등록된 제품'} 전체 {count.toLocaleString('ko-KR')}개{list.length>0&&` · ${info.firstItem.toLocaleString('ko-KR')}–${info.lastItem.toLocaleString('ko-KR')}번째 표시`}</p>
+ <AssetListResults>{error||count===null?'목록 결과':<>{q||filter?'검색 결과':'등록된 제품'} 전체 {(count??0).toLocaleString('ko-KR')}개{list.length>0&&` · ${info.firstItem.toLocaleString('ko-KR')}–${info.lastItem.toLocaleString('ko-KR')}번째 표시`}</>}</AssetListResults>
+    {error||count===null?<LoadError message="제품 목록을 불러오지 못했습니다."/>:<>
+
   {list.length>0
    ? <ul className="asset-list">{list.map(product=><ProductListItem key={product.id} org={id} product={product} canWrite={canWrite} q={q} filter={filter} page={page} previousYear={previousYear}/>)}</ul>
    : <EmptyState
       title={page>1?'이 페이지에 제품이 없습니다':q||filter?'검색 결과가 없습니다':'등록된 제품이 없습니다'}
       description={page>1?'같은 검색 조건에서 볼 수 있는 페이지로 이동할 수 있습니다.':q||filter?'검색어 또는 매출 정보 필터를 변경해 주세요.':canWrite?'아래에서 제품 정보를 등록해 보세요.':'제품 등록은 조직 관리자 또는 IP 관리자에게 문의해 주세요.'}
-      action={page>1?{href:link(info.last),label:`${info.last}페이지로 돌아가기`}:undefined}/>}
+      action={page>1?{href:link(info.last)+assetListResultsAnchor,label:`${info.last}페이지로 돌아가기`}:undefined}/>}
   {list.length>0&&info.last>1&&<nav className="patent-pagination" aria-label="제품 목록 페이지">
-   {page>1&&<Link href={link(1)}>첫 페이지</Link>}
-   {page>2&&<Link href={link(page-1)}>이전</Link>}
+   {page>1&&<Link href={link(1)+assetListResultsAnchor}>첫 페이지</Link>}
+   {page>2&&<Link href={link(page-1)+assetListResultsAnchor}>이전</Link>}
    <span aria-current="page">{page} / {info.last}페이지</span>
-   {page<info.last-1&&<Link href={link(page+1)}>다음</Link>}
-   {page<info.last&&<Link href={link(info.last)}>마지막 페이지</Link>}
+   {page<info.last-1&&<Link href={link(page+1)+assetListResultsAnchor}>다음</Link>}
+   {page<info.last&&<Link href={link(info.last)+assetListResultsAnchor}>마지막 페이지</Link>}
   </nav>}
   {info.capped&&<p>현재 조건에서는 처음 {info.last.toLocaleString('ko-KR')}페이지만 열 수 있습니다. 검색어 또는 매출 필터로 결과를 좁혀 주세요.</p>}
  </>}

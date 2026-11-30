@@ -486,3 +486,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px
 .bulk-patent-selected-label small {
   display: block;
 }
+
+.asset-list-results {
+  scroll-margin-top: 11rem;
+}
