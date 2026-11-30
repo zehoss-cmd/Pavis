@@ -29,6 +29,8 @@ export function SavedSearches({account,path,query}:{
  const unpinnedCount=saved.filter(entry=>!entry.pinned).length;
  const visible=[...saved].sort((a,b)=>Number(b.pinned)-Number(a.pinned))
   .filter(entry=>expanded || entry.pinned);
+ const [deleted,setDeleted]=useState<{key:string;entry:SavedSearch;index:number}|null>(null);
+ const undo=deleted?.key===key ? deleted : null;
  const [editing,setEditing]=useState<string|null>(null);
 
  function update(next:SavedSearch[],feedback:string,showAll=false) {
@@ -38,9 +40,35 @@ export function SavedSearches({account,path,query}:{
    setMessage(feedback);
    setEditing(null);
    if(showAll) setExpanded(true);
+   return true;
   } catch {
    setMessage('브라우저에 검색 조건을 저장할 수 없습니다.');
+   return false;
   }
+ }
+
+ function remove(query:string) {
+  const index=saved.findIndex(entry=>entry.query===query);
+  if(index<0) return;
+  if(update(saved.filter(entry=>entry.query!==query),'검색 즐겨찾기를 삭제했습니다.')) {
+   setDeleted({key,entry:saved[index],index});
+  }
+ }
+
+ function restore() {
+  if(!undo) return;
+  if(saved.some(entry=>entry.query===undo.entry.query)) {
+   setMessage('이 검색 조건은 이미 저장되어 있습니다.');
+   setDeleted(null);
+   return;
+  }
+  if(saved.length>=savedSearchLimit) {
+   setMessage('저장 한도에 도달해 삭제를 취소할 수 없습니다.');
+   return;
+  }
+  const next=[...saved];
+  next.splice(undo.index,0,undo.entry);
+  if(update(next,'검색 즐겨찾기를 복원했습니다.',true)) setDeleted(null);
  }
 
  return <section aria-label="검색 즐겨찾기">
@@ -80,9 +108,10 @@ export function SavedSearches({account,path,query}:{
     <button type="button" className="asset-overview-link" aria-label={`${title} 이름 변경`}
      onClick={()=>setEditing(item)}>이름 변경</button>
     <button type="button" className="asset-overview-link" aria-label={`${title} 삭제`}
-     onClick={()=>update(saved.filter(entry=>entry.query!==item),'검색 즐겨찾기를 삭제했습니다.')}>삭제</button>
+     onClick={()=>remove(item)}>삭제</button>
    </div>}</li>;
   })}</ul>}</div>
   <span role="status">{message}</span>
+  {undo && <button type="button" className="asset-overview-link" onClick={restore}>삭제 취소</button>}
  </section>;
 }

@@ -500,6 +500,11 @@ test('기존 검색 즐겨찾기를 상단에 고정하고 해제한다',async (
  await expect(saved.getByRole('link').first()).toHaveText('TEST2');
  const pinned=saved.getByRole('button',{name:'TEST2 상단 고정',exact:true});
  await expect(pinned).toHaveAttribute('aria-pressed','true');
+ await saved.getByRole('button',{name:'TEST2 삭제',exact:true}).click();
+ await expect(saved.getByRole('link',{name:'TEST2',exact:true})).toHaveCount(0);
+ await saved.getByRole('button',{name:'삭제 취소'}).click();
+ await expect(saved.getByRole('link').first()).toHaveText('TEST2');
+ await expect(pinned).toHaveAttribute('aria-pressed','true');
  await pinned.click();
  await expect(pinned).toHaveAttribute('aria-pressed','false');
  await expect(saved.getByRole('link').first()).toHaveText('TEST');
