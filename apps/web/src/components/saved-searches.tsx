@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useSyncExternalStore } from 'react';
+import { useId, useState, useSyncExternalStore } from 'react';
 import { readSavedSearches, savedSearchLimit, savedSearchNameLimit, type SavedSearch } from './saved-search-data';
 import Link from './navigation-link';
 
@@ -24,14 +24,20 @@ export function SavedSearches({account,path,query}:{
  },()=> '[]');
  const [message,setMessage]=useState('');
  const saved=readSavedSearches(raw);
+ const [expanded,setExpanded]=useState(false);
+ const listId=useId();
+ const unpinnedCount=saved.filter(entry=>!entry.pinned).length;
+ const visible=[...saved].sort((a,b)=>Number(b.pinned)-Number(a.pinned))
+  .filter(entry=>expanded || entry.pinned);
  const [editing,setEditing]=useState<string|null>(null);
 
- function update(next:SavedSearch[],feedback:string) {
+ function update(next:SavedSearch[],feedback:string,showAll=false) {
   try {
    localStorage.setItem(key,JSON.stringify(next));
    window.dispatchEvent(new Event(changeEvent));
    setMessage(feedback);
    setEditing(null);
+   if(showAll) setExpanded(true);
   } catch {
    setMessage('브라우저에 검색 조건을 저장할 수 없습니다.');
   }
@@ -42,8 +48,12 @@ export function SavedSearches({account,path,query}:{
   <p>이 브라우저에 최대 10개를 저장할 수 있습니다.</p>
   {query && <button type="button" className="asset-overview-link"
    disabled={saved.some(item=>item.query===query) || saved.length>=savedSearchLimit}
-   onClick={()=>update([{query,name:'',pinned:false},...saved],'검색 조건을 저장했습니다.')}>현재 검색 저장</button>}
-  {saved.length>0 && <ul className="audit-list">{[...saved].sort((a,b)=>Number(b.pinned)-Number(a.pinned)).map(({query:item,name,pinned})=>{
+   onClick={()=>update([{query,name:'',pinned:false},...saved],'검색 조건을 저장했습니다.',true)}>현재 검색 저장</button>}
+  {unpinnedCount>0 && <button type="button" className="asset-overview-link" aria-expanded={expanded} aria-controls={listId}
+   onClick={()=>{setExpanded(!expanded);setEditing(null);}}>
+   {expanded ? '고정하지 않은 검색 접기' : `고정하지 않은 검색 ${unpinnedCount}개 펼치기`}
+  </button>}
+  <div id={listId}>{visible.length>0 && <ul className="audit-list">{visible.map(({query:item,name,pinned})=>{
    const filters=new URLSearchParams(item);
    const label=[
     filters.get('q'),filters.get('country'),filters.get('status'),
@@ -66,13 +76,13 @@ export function SavedSearches({account,path,query}:{
     <Link className="asset-overview-link" href={path+item}>{title}</Link>
     <button type="button" className="asset-overview-link" aria-pressed={pinned} aria-label={`${title} 상단 고정`}
      onClick={()=>update(saved.map(entry=>entry.query===item ? {...entry,pinned:!pinned} : entry),
-      pinned ? '상단 고정을 해제했습니다.' : '검색을 상단에 고정했습니다.')}>{pinned ? '고정 해제' : '상단 고정'}</button>
+      pinned ? '상단 고정을 해제했습니다.' : '검색을 상단에 고정했습니다.',pinned)}>{pinned ? '고정 해제' : '상단 고정'}</button>
     <button type="button" className="asset-overview-link" aria-label={`${title} 이름 변경`}
      onClick={()=>setEditing(item)}>이름 변경</button>
     <button type="button" className="asset-overview-link" aria-label={`${title} 삭제`}
      onClick={()=>update(saved.filter(entry=>entry.query!==item),'검색 즐겨찾기를 삭제했습니다.')}>삭제</button>
    </div>}</li>;
-  })}</ul>}
+  })}</ul>}</div>
   <span role="status">{message}</span>
  </section>;
 }

@@ -471,12 +471,14 @@ test('검색 즐겨찾기를 저장하고 새로고침 후 다시 열거나 삭�
  await page.reload();
  const saved=page.getByRole('region',{name:'검색 즐겨찾기'});
  await expect(saved.getByRole('button',{name:'현재 검색 저장'})).toBeDisabled();
+ await saved.getByRole('button',{name:/검색 1개 펼치기/}).click();
  await saved.getByRole('link',{name:'TEST',exact:true}).click();
  await expect(page).toHaveURL(/\?q=TEST$/);
  await saved.getByRole('button',{name:'TEST 이름 변경'}).click();
  await saved.getByLabel('즐겨찾기 이름').fill('내 TEST 검색');
  await saved.getByRole('button',{name:'이름 저장'}).click();
  await page.reload();
+ await saved.getByRole('button',{name:/검색 1개 펼치기/}).click();
  const renamed=saved.getByRole('link',{name:'내 TEST 검색',exact:true});
  await expect(renamed).toHaveAttribute('href','/?q=TEST');
  await saved.getByRole('button',{name:'내 TEST 검색 삭제'}).click();
@@ -490,8 +492,11 @@ test('기존 검색 즐겨찾기를 상단에 고정하고 해제한다',async (
  });
  await page.goto('/');
  const saved=page.getByRole('region',{name:'검색 즐겨찾기'});
+ await expect(saved.getByRole('link')).toHaveCount(0);
+ await saved.getByRole('button',{name:/검색 2개 펼치기/}).click();
  await saved.getByRole('button',{name:'TEST2 상단 고정',exact:true}).click();
  await page.reload();
+ await expect(saved.getByRole('link')).toHaveCount(1);
  await expect(saved.getByRole('link').first()).toHaveText('TEST2');
  const pinned=saved.getByRole('button',{name:'TEST2 상단 고정',exact:true});
  await expect(pinned).toHaveAttribute('aria-pressed','true');
