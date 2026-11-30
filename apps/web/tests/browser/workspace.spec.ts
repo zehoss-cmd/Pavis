@@ -482,3 +482,20 @@ test('검색 즐겨찾기를 저장하고 새로고침 후 다시 열거나 삭�
  await saved.getByRole('button',{name:'내 TEST 검색 삭제'}).click();
  await expect(renamed).toHaveCount(0);
 });
+
+test('기존 검색 즐겨찾기를 상단에 고정하고 해제한다',async ({page})=>{
+ await page.addInitScript(()=>{
+  const key='pavis:saved-searches:v1:test-user:/';
+  if(localStorage.getItem(key)===null) localStorage.setItem(key,JSON.stringify(['?q=TEST','?q=TEST2']));
+ });
+ await page.goto('/');
+ const saved=page.getByRole('region',{name:'검색 즐겨찾기'});
+ await saved.getByRole('button',{name:'TEST2 상단 고정',exact:true}).click();
+ await page.reload();
+ await expect(saved.getByRole('link').first()).toHaveText('TEST2');
+ const pinned=saved.getByRole('button',{name:'TEST2 상단 고정',exact:true});
+ await expect(pinned).toHaveAttribute('aria-pressed','true');
+ await pinned.click();
+ await expect(pinned).toHaveAttribute('aria-pressed','false');
+ await expect(saved.getByRole('link').first()).toHaveText('TEST');
+});

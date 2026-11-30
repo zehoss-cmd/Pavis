@@ -42,8 +42,8 @@ export function SavedSearches({account,path,query}:{
   <p>이 브라우저에 최대 10개를 저장할 수 있습니다.</p>
   {query && <button type="button" className="asset-overview-link"
    disabled={saved.some(item=>item.query===query) || saved.length>=savedSearchLimit}
-   onClick={()=>update([{query,name:''},...saved],'검색 조건을 저장했습니다.')}>현재 검색 저장</button>}
-  {saved.length>0 && <ul className="audit-list">{saved.map(({query:item,name})=>{
+   onClick={()=>update([{query,name:'',pinned:false},...saved],'검색 조건을 저장했습니다.')}>현재 검색 저장</button>}
+  {saved.length>0 && <ul className="audit-list">{[...saved].sort((a,b)=>Number(b.pinned)-Number(a.pinned)).map(({query:item,name,pinned})=>{
    const filters=new URLSearchParams(item);
    const label=[
     filters.get('q'),filters.get('country'),filters.get('status'),
@@ -64,6 +64,9 @@ export function SavedSearches({account,path,query}:{
      </div>
     </form> : <div className="patent-actions">
     <Link className="asset-overview-link" href={path+item}>{title}</Link>
+    <button type="button" className="asset-overview-link" aria-pressed={pinned} aria-label={`${title} 상단 고정`}
+     onClick={()=>update(saved.map(entry=>entry.query===item ? {...entry,pinned:!pinned} : entry),
+      pinned ? '상단 고정을 해제했습니다.' : '검색을 상단에 고정했습니다.')}>{pinned ? '고정 해제' : '상단 고정'}</button>
     <button type="button" className="asset-overview-link" aria-label={`${title} 이름 변경`}
      onClick={()=>setEditing(item)}>이름 변경</button>
     <button type="button" className="asset-overview-link" aria-label={`${title} 삭제`}
