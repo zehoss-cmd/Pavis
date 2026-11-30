@@ -353,13 +353,13 @@ test('patent status overview exposes counts and navigable filters', async ({page
  const overview=page.getByRole('region',{name:'특허 현황 시험'});
  await expect(overview.getByRole('heading',{name:'특허 현황'})).toBeVisible();
  const registered=overview.getByRole('link',{name:/등록.*12/});
- await expect(registered).toHaveAttribute('href','?status=granted');
+ await expect(registered).toHaveAttribute('href','?country=US&status=granted');
  await expect(registered).toHaveAttribute('aria-current','true');
- await expect(overview.getByRole('link',{name:/전체.*120/})).toHaveAttribute('href','?');
- await expect(overview.getByRole('link',{name:/출원 중.*28/})).toHaveAttribute('href','?status=pending');
+ await expect(overview.getByRole('link',{name:/전체.*120/})).toHaveAttribute('href','?country=US');
+ await expect(overview.getByRole('link',{name:/출원 중.*28/})).toHaveAttribute('href','?country=US&status=pending');
  await expect(overview).toContainText('입력된 법적 상태');
  await registered.click();
- await expect(page).toHaveURL(/\?status=granted/);
+ await expect(page).toHaveURL(/\?country=US&status=granted/);
 });
 
 
@@ -370,7 +370,7 @@ test('country overview labels partial sample and links to country filter', async
  await expect(overview).toContainText('전체 1,400건 중 최근 등록 1,000건 기준');
  await expect(overview).toContainText('표시 범위 밖의 특허는');
  const korea=overview.getByRole('link',{name:/KR.*600건.*60.0%/});
- await expect(korea).toHaveAttribute('href','?country=KR');
+ await expect(korea).toHaveAttribute('href','?country=KR&status=granted');
  await expect(overview.getByRole('link',{name:/US.*300건.*30.0%/})).toHaveAttribute('aria-current','true');
  await korea.click();
  await expect(page).toHaveURL(/\?country=KR/);
