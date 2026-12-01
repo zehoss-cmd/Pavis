@@ -44,7 +44,7 @@ export default async function Products({params,searchParams}:{params:Promise<{id
  <SavedSearches account={accountId} path={`/account/organizations/${id}/products`} query={q || filter ? productListQuery(q,filter,1) : null}/>
  {(q||filter) && <CopySearchLink key={productListQuery(q,filter,1)} href={`/account/organizations/${id}/products${productListQuery(q,filter,1)}`}/>}
  <AssetListResults searchAnchor="#product-search">{error||count===null?'목록 결과':<>{q||filter?'검색 결과':'등록된 제품'} 전체 {(count??0).toLocaleString('ko-KR')}개{list.length>0&&` · ${info.firstItem.toLocaleString('ko-KR')}–${info.lastItem.toLocaleString('ko-KR')}번째 표시`}</>}</AssetListResults>
- <AssetSearchFilters label="적용 중인 제품 검색 조건" filters={[
+ <AssetSearchFilters label="적용 중인 제품 검색 조건" clearAllQuery={productListQuery('','',1)} filters={[
     {label:'제품명',value:q,clear:{label:'검색어 지우기',query:productListQuery('',filter,1)}},
     {label:'매출',value:filter ? revenueFilterOptions.find(option=>option.value===filter)?.label ?? '' : '',clear:{label:'매출 필터 해제',query:productListQuery(q,'',1)}},
  ]}/>

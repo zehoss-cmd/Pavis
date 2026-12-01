@@ -542,3 +542,9 @@ test('결과에서 관할 조건을 해제해도 법적 상태와 결과 위치�
  await filters.getByRole('link',{name:'관할 해제'}).click();
  await expect(page).toHaveURL(/\?status=granted#asset-list-results$/);
 });
+
+test('결과에서 필터를 모두 해제해도 정렬과 결과 위치를 유지한다',async ({page})=>{
+ await page.goto('/?country=KR&status=granted&sort=title&page=2#asset-list-results');
+ await page.getByRole('link',{name:'필터 모두 해제'}).click();
+ await expect(page).toHaveURL(/\?sort=title#asset-list-results$/);
+});

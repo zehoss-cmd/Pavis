@@ -70,7 +70,7 @@ export default async function Patents({params,searchParams}:{params:Promise<{id:
  {(filtered||search.sort!=='newest') && <CopySearchLink key={patentPageQuery(search,1)} href={`/account/organizations/${id}/patents${patentPageQuery(search,1)}`}/>}
     {!assetError&&<div className="patent-export"><DownloadButton href={`/account/organizations/${id}/patents/export${patentPageQuery(search,1)}`} filename="pavis-patents.csv" format="csv">검색 결과 CSV 다운로드</DownloadButton><p>현재 적용된 검색 조건의 전체 결과를 최대 1,000건까지 내려받습니다. 1,000건을 초과하면 조건을 좁혀 주세요.</p></div>}
     <AssetListResults searchAnchor="#patent-search">{assetError||count===null?'목록 결과':<>{filtered?'검색 결과':'등록된 특허'} 전체 {(count??0).toLocaleString('ko-KR')}건{assets.length>0&&` · ${(from+1).toLocaleString('ko-KR')}–${(from+assets.length).toLocaleString('ko-KR')}번째 표시`}</>}</AssetListResults>
- <AssetSearchFilters label="적용 중인 특허 검색 조건" filters={[
+ <AssetSearchFilters label="적용 중인 특허 검색 조건" clearAllQuery={patentPageQuery({...search,q:'',country:'',status:'',family:''},1)} filters={[
     {label:searchFields[search.field],value:search.q,clear:{label:'검색어 지우기',query:patentPageQuery({...search,q:''},1)}},
     {label:'관할',value:search.country,clear:{label:'관할 해제',query:patentPageQuery({...search,country:''},1)}},
     {label:'법적 상태',value:search.status ? statusLabels[search.status] ?? search.status : '',clear:{label:'법적 상태 해제',query:patentPageQuery({...search,status:''},1)}},

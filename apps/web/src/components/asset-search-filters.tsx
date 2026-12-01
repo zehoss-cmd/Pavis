@@ -3,7 +3,7 @@ import { assetListResultsAnchor } from './asset-list-results';
 
 type Filter = {label:string; value:string; clear?:{label:string; query:string}};
 
-export function AssetSearchFilters({label,filters}:{label:string;filters:Filter[]}) {
+export function AssetSearchFilters({label,filters,clearAllQuery}:{label:string;filters:Filter[];clearAllQuery?:string}) {
  const active=filters.filter(filter=>filter.value);
  if(!active.length) return null;
  return <ul className="patent-actions asset-search-filters" aria-label={label}>
@@ -11,5 +11,8 @@ export function AssetSearchFilters({label,filters}:{label:string;filters:Filter[
    <span>{label} <strong>{value}</strong></span>
    {clear && <Link className="asset-overview-link" href={clear.query+assetListResultsAnchor}>{clear.label}</Link>}
   </li>)}
+  {clearAllQuery && active.filter(filter=>filter.clear).length>1 && <li>
+   <Link className="asset-overview-link" href={clearAllQuery+assetListResultsAnchor}>필터 모두 해제</Link>
+  </li>}
  </ul>;
 }
