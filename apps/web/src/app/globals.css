@@ -498,3 +498,16 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px
 .asset-page-jump button {
   min-height: 44px;
 }
+
+.asset-search-filters {
+  list-style: none;
+  padding-inline-start: 0;
+}
+.asset-search-filters li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

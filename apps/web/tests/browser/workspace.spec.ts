@@ -534,3 +534,11 @@ test('페이지 번호를 입력해도 검색 조건과 결과 위치가 유지�
  await expect(page).toHaveURL(/\?q=TEST&page=4#asset-list-results$/);
  await expect(page.getByRole('heading',{name:'검색 결과 전체 25건'})).toBeInViewport();
 });
+
+test('결과에서 관할 조건을 해제해도 법적 상태와 결과 위치를 유지한다',async ({page})=>{
+ await page.goto('/?country=KR&status=granted#asset-list-results');
+ const filters=page.getByRole('list',{name:'적용 중인 테스트 조건'});
+ await expect(filters).toContainText('관할 KR');
+ await filters.getByRole('link',{name:'관할 해제'}).click();
+ await expect(page).toHaveURL(/\?status=granted#asset-list-results$/);
+});
