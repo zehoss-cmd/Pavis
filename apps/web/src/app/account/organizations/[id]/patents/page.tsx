@@ -14,10 +14,7 @@ import { patentAccess } from '@/lib/patents/access';
 import { patentIdentifierPattern, literalSearchPattern, maxPage, pageSize, parsePatentSearch, patentPageQuery, searchFields, type SearchParams } from '@/lib/patents/search';
 import { createFamily } from './actions';
 import { AssetForm,statusLabels,type Asset,type Family } from './form';
-import { PatentCountryOverview } from './country-overview';
-import { summarizeCountries } from '@/lib/patents/country-overview';
-import { PatentStatusOverview } from './status-overview';
-import { patentStatuses } from '@/lib/patents/search';
+import { PatentOverview } from './patent-overview';
 
 export default async function Patents({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<SearchParams>}) {
   const {id}=await params, flags=await searchParams;
@@ -38,23 +35,20 @@ export default async function Patents({params,searchParams}:{params:Promise<{id:
   const ordered=search.sort==='title'
     ? filteredPatents().order('title').order('id')
     : filteredPatents().order('created_at',{ascending:search.sort==='oldest'}).order('id',{ascending:search.sort==='oldest'});
-  const [result,{data:families,error:familyError},countryResult]=await Promise.all([
+  const [result,{data:families,error:familyError}]=await Promise.all([
     ordered.range(from,from+pageSize-1),
     supabase.from('patent_families').select('id,name').eq('organization_id',id).order('name').limit(200),
-    supabase.from('patent_assets').select('jurisdiction',{count:'exact'}).eq('organization_id',id).order('created_at',{ascending:false}).order('id',{ascending:false}).limit(1000),
   ]);
-  const statusResults=await Promise.all([
-    supabase.from('patent_assets').select('id',{count:'exact',head:true}).eq('organization_id',id),
-    ...patentStatuses.map(status=>supabase.from('patent_assets').select('id',{count:'exact',head:true}).eq('organization_id',id).eq('legal_status',status)),
-  ]);
-  const statusError=statusResults.some(result=>result.error||result.count===null);
-  const statusCounts={total:statusResults[0].count??0,byStatus:Object.fromEntries(patentStatuses.map((status,index)=>[status,statusResults[index+1].count??0]))};
   const recovery=result.status===416&&search.page>1?await filteredPatents(true):null;
   const {error:assetError,count}=recovery??result;
   const assets=result.data??[];
   const last=Math.min(maxPage,Math.max(1,Math.ceil((count??0)/pageSize)));
   const listContext=patentPageQuery(search,search.page).slice(1);
   const detailSearch=listContext?`?${new URLSearchParams({return_list:listContext})}`:'';
+  const showOverview=flags.overview==='1';
+  const overviewParams=new URLSearchParams(listContext);
+  if(!showOverview) overviewParams.set('overview','1');
+  const overviewQuery=`?${overviewParams}`;
   const pageHref=(page:number)=>patentPageQuery(search,page);
   const sortLabel={newest:'최근 등록순',oldest:'오래된 등록순',title:'명칭순'}[search.sort];
   const familyList=(families || []) as Family[];
@@ -63,7 +57,10 @@ export default async function Patents({params,searchParams}:{params:Promise<{id:
   const stalePage=search.page>1 && (count??0)>0;
   return <main className="auth-page"><Link href={`/account/organizations/${id}`} className="logo">◈ <span>PAVIS</span></Link><div className="auth-card patent-card"><p className="eyebrow">PATENT ASSETS</p><h1>특허 자산</h1><p>{organization.name}의 특허를 살펴보세요.</p><nav className="patent-actions" aria-label="특허 자산 빠른 메뉴"><a className="patent-action" href={assetListResultsAnchor}>목록 결과 보기</a>
  <a className="patent-action" href="#patent-search">특허 검색</a>
- {canWrite && !familyError && <a className="patent-action" href="#register-patent">특허 직접 등록</a>}<Link className="patent-action" href={`/account/organizations/${id}/patents/quality`}><span className="patent-action-copy"><strong>데이터 품질 점검</strong><small>보완할 특허 정보 확인</small></span></Link><Link className="patent-action" href={`/account/organizations/${id}/intelligence`}><span className="patent-action-icon" aria-hidden="true">◎</span><span className="patent-action-copy"><strong>국가별 특허 지도</strong><small>국가별 자산과 상태 확인</small></span></Link>{canWrite && <Link className="patent-action" href={`/account/organizations/${id}/patents/external`}><span className="patent-action-icon" aria-hidden="true">⌕</span><span className="patent-action-copy"><strong>외부 특허 조회</strong><small>출원번호로 정보 가져오기</small></span></Link>}{canWrite && <Link className="patent-action" href={`/account/organizations/${id}/patents/import`}><span className="patent-action-icon" aria-hidden="true">▤</span><span className="patent-action-copy"><strong>CSV·XLSX 일괄 가져오기</strong><small>파일로 특허 등록</small></span></Link>}<Link className="patent-action" href={`/account/organizations/${id}/portfolios`}><span className="patent-action-icon" aria-hidden="true">▦</span><span className="patent-action-copy"><strong>포트폴리오 보기</strong><small>특허를 모아 관리</small></span></Link><Link className="patent-action" href={`/account/organizations/${id}/patents/families`}><span className="patent-action-icon" aria-hidden="true">◇</span><span className="patent-action-copy"><strong>패밀리 관리</strong><small>관련 특허 묶음 관리</small></span></Link>{canWrite && <Link className="patent-action" href={`/account/organizations/${id}/recycle-bin`}><span className="patent-action-icon" aria-hidden="true">▧</span><span className="patent-action-copy"><strong>휴지통</strong><small>삭제한 항목 복구</small></span></Link>}</nav>{search.family && <p>선택한 패밀리에 연결된 특허만 표시합니다. <Link href={`/account/organizations/${id}/intelligence?family=${search.family}`}>패밀리 지도 보기</Link></p>}<p>법적 상태와 권리 정보는 입력한 출처에서 별도 확인이 필요합니다.</p>{!search.family && (statusError?<LoadError message="특허 현황을 불러오지 못했습니다."/>:<PatentStatusOverview counts={statusCounts} search={search}/>)} {!search.family && (countryResult.error||countryResult.count===null||!countryResult.data?<LoadError message="국가별 특허 현황을 불러오지 못했습니다."/>:<PatentCountryOverview countries={summarizeCountries(countryResult.data)} sampleCount={countryResult.data.length} totalCount={countryResult.count} search={search}/>)}{flags.deleted && <p className="form-message" role="status">특허를 삭제했습니다.</p>}{flags.family_created && <p className="form-message" role="status">패밀리를 만들었습니다.</p>}{flags.error && <p className="form-message" role="alert">{flags.error==='duplicate' ? '같은 국가에 동일한 출원번호가 이미 등록되어 있습니다.' : '저장하지 못했습니다. 입력 내용과 권한을 확인해 주세요.'}</p>}
+ {canWrite && !familyError && <a className="patent-action" href="#register-patent">특허 직접 등록</a>}<Link className="patent-action" href={`/account/organizations/${id}/patents/quality`}><span className="patent-action-copy"><strong>데이터 품질 점검</strong><small>보완할 특허 정보 확인</small></span></Link><Link className="patent-action" href={`/account/organizations/${id}/intelligence`}><span className="patent-action-icon" aria-hidden="true">◎</span><span className="patent-action-copy"><strong>국가별 특허 지도</strong><small>국가별 자산과 상태 확인</small></span></Link>{canWrite && <Link className="patent-action" href={`/account/organizations/${id}/patents/external`}><span className="patent-action-icon" aria-hidden="true">⌕</span><span className="patent-action-copy"><strong>외부 특허 조회</strong><small>출원번호로 정보 가져오기</small></span></Link>}{canWrite && <Link className="patent-action" href={`/account/organizations/${id}/patents/import`}><span className="patent-action-icon" aria-hidden="true">▤</span><span className="patent-action-copy"><strong>CSV·XLSX 일괄 가져오기</strong><small>파일로 특허 등록</small></span></Link>}<Link className="patent-action" href={`/account/organizations/${id}/portfolios`}><span className="patent-action-icon" aria-hidden="true">▦</span><span className="patent-action-copy"><strong>포트폴리오 보기</strong><small>특허를 모아 관리</small></span></Link><Link className="patent-action" href={`/account/organizations/${id}/patents/families`}><span className="patent-action-icon" aria-hidden="true">◇</span><span className="patent-action-copy"><strong>패밀리 관리</strong><small>관련 특허 묶음 관리</small></span></Link>{canWrite && <Link className="patent-action" href={`/account/organizations/${id}/recycle-bin`}><span className="patent-action-icon" aria-hidden="true">▧</span><span className="patent-action-copy"><strong>휴지통</strong><small>삭제한 항목 복구</small></span></Link>}</nav>{search.family && <p>선택한 패밀리에 연결된 특허만 표시합니다. <Link href={`/account/organizations/${id}/intelligence?family=${search.family}`}>패밀리 지도 보기</Link></p>}<p>법적 상태와 권리 정보는 입력한 출처에서 별도 확인이 필요합니다.</p>{!search.family && <section id="patent-overview" aria-label="특허 현황">
+      <a className="asset-overview-link" href={`${overviewQuery}#patent-overview`}>{showOverview ? '특허 현황 닫기' : '특허 현황 보기'}</a>
+      {showOverview && <PatentOverview supabase={supabase} id={id} search={search}/>}
+    </section>}{flags.deleted && <p className="form-message" role="status">특허를 삭제했습니다.</p>}{flags.family_created && <p className="form-message" role="status">패밀리를 만들었습니다.</p>}{flags.error && <p className="form-message" role="alert">{flags.error==='duplicate' ? '같은 국가에 동일한 출원번호가 이미 등록되어 있습니다.' : '저장하지 못했습니다. 입력 내용과 권한을 확인해 주세요.'}</p>}
     <section aria-labelledby="patent-search">
       <h2 id="patent-search" className="asset-list-results" tabIndex={-1}>특허 검색</h2>
       <PatentSearchForm search={search} resetHref={`/account/organizations/${id}/patents`}/>
