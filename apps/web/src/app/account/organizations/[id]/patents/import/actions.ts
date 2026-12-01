@@ -1,6 +1,7 @@
 'use server';
 import { patentAccess } from '@/lib/patents/access';
 import { importRowLabel, maxCsvBytes, normalizedNumber, parsePatentCsv, validateRows, type PatentCsvRow } from '@/lib/patents/csv-import';
+import { patentImportFileError } from '@/lib/patents/import-file';
 import { parsePatentXlsx } from '@/lib/patents/xlsx-import';
 import type { ImportState } from './state';
 const fail=(message:string):ImportState=>({stage:'error',rows:[],errors:[message]});
@@ -31,8 +32,8 @@ export async function previewCsv(_state:ImportState,form:FormData):Promise<Impor
   const file=form.get('file');
   if(!(file instanceof File)) return fail('CSV 또는 XLSX 파일을 선택해 주세요.');
   const filename=file.name.toLowerCase();
-  if(!filename.endsWith('.csv') && !filename.endsWith('.xlsx')) return fail('CSV 또는 XLSX 파일을 선택해 주세요.');
-  if(file.size===0 || file.size>maxCsvBytes) return fail('파일은 비어 있지 않아야 하며 256KB 이하여야 합니다.');
+  const fileError=patentImportFileError(file);
+  if(fileError) return fail(fileError);
   let buffer:Buffer;
   try {buffer=Buffer.from(await file.arrayBuffer());} catch {return fail('파일을 읽지 못했습니다. 다시 선택해 주세요.');}
   let parsed;
