@@ -51,6 +51,8 @@ export default async function Patents({params,searchParams}:{params:Promise<{id:
   const overviewParams=new URLSearchParams(listContext);
   if(!showOverview) overviewParams.set('overview','1');
   const overviewQuery=`?${overviewParams}`;
+  const excelParams=new URLSearchParams(patentPageQuery(search,1));
+  excelParams.set('format','xlsx');
   const pageHref=(page:number)=>patentPageQuery(search,page);
   const sortLabel={newest:'최근 등록순',oldest:'오래된 등록순',title:'명칭순'}[search.sort];
   const familyList=(families || []) as Family[];
@@ -68,7 +70,8 @@ export default async function Patents({params,searchParams}:{params:Promise<{id:
 
  <SavedSearches account={accountId} path={`/account/organizations/${id}/patents`} query={filtered || search.sort!=='newest' ? patentPageQuery(search,1) : null}/>
  {(filtered||search.sort!=='newest') && <CopySearchLink key={patentPageQuery(search,1)} href={`/account/organizations/${id}/patents${patentPageQuery(search,1)}`}/>}
-    {!assetError&&<div className="patent-export"><DownloadButton href={`/account/organizations/${id}/patents/export${patentPageQuery(search,1)}`} filename="pavis-patents.csv" format="csv">검색 결과 CSV 다운로드</DownloadButton><p>현재 적용된 검색 조건의 전체 결과를 최대 1,000건까지 내려받습니다. 1,000건을 초과하면 조건을 좁혀 주세요.</p></div>}
+    {!assetError&&<div className="patent-export"><DownloadButton href={`/account/organizations/${id}/patents/export${patentPageQuery(search,1)}`} filename="pavis-patents.csv" format="csv">검색 결과 CSV 다운로드</DownloadButton>
+     <DownloadButton href={`/account/organizations/${id}/patents/export?${excelParams}`} filename="pavis-patents.xlsx" format="xlsx">검색 결과 Excel 다운로드</DownloadButton><p>현재 적용된 검색 조건의 전체 결과를 최대 1,000건까지 내려받습니다. 1,000건을 초과하면 조건을 좁혀 주세요. 다시 가져올 때는 파일당 100건, 256KB 한도가 적용됩니다.</p></div>}
     <AssetListResults searchAnchor={filtered && count===0 && !assetError ? undefined : "#patent-search"}>{assetError||count===null?'목록 결과':<>{filtered?'검색 결과':'등록된 특허'} 전체 {(count??0).toLocaleString('ko-KR')}건{assets.length>0&&` · ${(from+1).toLocaleString('ko-KR')}–${(from+assets.length).toLocaleString('ko-KR')}번째 표시`}</>}</AssetListResults>
  <AssetSearchFilters label="적용 중인 특허 검색 조건" clearAllQuery={resetQuery} filters={[
     {label:searchFields[search.field],value:search.q,clear:{label:'검색어 지우기',query:patentPageQuery({...search,q:''},1)}},

@@ -1,3 +1,4 @@
+import { createPatentXlsx } from '../src/lib/patents/xlsx-template.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { zipSync, strToU8 } from 'fflate';
@@ -53,4 +54,12 @@ test('reports the worksheet row and cell even after a blank row',async()=>{
  assert.match((await parsePatentXlsx(workbook(wrap(heading+badCountry)))).errors[0],/XLSX 4행/);
  const badNumber='<row r="4">'+cell('A4','Test')+cell('B4','KR')+'<c r="C4"><v>12</v></c></row>';
  assert.match((await parsePatentXlsx(workbook(wrap(heading+badNumber)))).errors[0],/XLSX C4 셀/);
+});
+
+test('round trips exported XLSX text, leading zeros and XML characters',async()=>{
+ const file=createPatentXlsx([['=TEST & 특허 <1>','KR','0012345','','','','','','','pending','','']]);
+ const result=await parsePatentXlsx(Buffer.from(file));
+ assert.deepEqual(result.errors,[]);
+ assert.equal(result.rows[0].title,'=TEST & 특허 <1>');
+ assert.equal(result.rows[0].application_number,'0012345');
 });

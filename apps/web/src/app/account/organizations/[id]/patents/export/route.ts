@@ -1,3 +1,5 @@
+import { csvHeaders } from '@/lib/patents/csv-import';
+import { createPatentXlsx } from '@/lib/patents/xlsx-template';
 import { patentAccess } from '@/lib/patents/access';
 import { literalSearchPattern, parsePatentSearch, type SearchParams } from '@/lib/patents/search';
 import { patentCsv, patentExportLimit } from '@/domain/patents/patent-csv';
@@ -23,5 +25,13 @@ export async function GET(request:Request,{params}:{params:Promise<{id:string}>}
  if(error||count===null||!data) return new Response('특허 목록을 불러오지 못했습니다.',{status:500,headers});
  if(count>patentExportLimit) return new Response('검색 조건을 좁혀 주세요.',{status:413,headers});
  if(data.length!==count) return new Response('특허 목록이 완전하지 않습니다.',{status:500,headers});
+ if(url.searchParams.get('format')==='xlsx') {
+  const workbook=createPatentXlsx(data.map(row=>csvHeaders.map(key=>row[key]??'')));
+  return new Response(Buffer.from(workbook),{headers:{
+   ...headers,
+   'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+   'Content-Disposition':'attachment; filename="pavis-patents.xlsx"',
+  }});
+ }
  return new Response(patentCsv(data),{headers:{...headers,'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="pavis-patents.csv"'}});
 }
