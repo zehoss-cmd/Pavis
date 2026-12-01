@@ -19,6 +19,7 @@ import { CopySearchLink } from '../../../../src/components/copy-search-link';
 import { SavedSearches } from '../../../../src/components/saved-searches';
 import { AssetListResults, assetListResultsAnchor } from '../../../../src/components/asset-list-results';
 import { AssetSearchFilters } from '../../../../src/components/asset-search-filters';
+import { AssetSearchEmpty } from '../../../../src/components/asset-search-empty';
 import { AssetListPagination } from '../../../../src/components/asset-list-pagination';
 
 export default function Fixture() {
@@ -36,6 +37,7 @@ export default function Fixture() {
   <section aria-label="특허 현황 시험"><PatentStatusOverview counts={{total:120,byStatus:{unknown:80,granted:12,pending:28}}} search={parsePatentSearch({status:'granted',country:'US',page:'2'})}/></section>
   <section aria-label="국가별 현황 시험"><PatentCountryOverview countries={[{country:"KR",count:600},{country:"US",count:300},{country:"JP",count:100}]} sampleCount={1000} totalCount={1400} search={parsePatentSearch({country:'US',status:'granted',page:'2'})}/></section>
   <AssetListResults searchAnchor="#test-search">검색 결과 전체 25건</AssetListResults>
+  <AssetSearchEmpty searchAnchor="#test-search" resetQuery="?sort=title"/>
   <AssetSearchFilters label="적용 중인 테스트 조건" clearAllQuery="?sort=title" filters={[{label:"관할",value:"KR",clear:{label:"관할 해제",query:"?status=granted"}},{label:"법적 상태",value:"등록",clear:{label:"법적 상태 해제",query:"?country=KR"}}]}/>
   <AssetListPagination path="/" label="테스트 목록 페이지" page={1} last={8} pageQuery={page=>page>1 ? `?q=TEST&page=${page}` : "?q=TEST"}/>
   <section aria-label="가져오기"><ImportFormView org="test-only" handleAction={mockImport}/></section>

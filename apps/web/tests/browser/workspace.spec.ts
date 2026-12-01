@@ -515,7 +515,7 @@ test('목록 결과 바로가기가 검색 결과 제목으로 이동한다',asy
  await page.getByRole('link',{name:'목록 결과 보기'}).click();
  await expect(page).toHaveURL(/#asset-list-results$/);
  await expect(page.getByRole('heading',{name:'검색 결과 전체 25건'})).toBeInViewport();
- await page.getByRole('link',{name:'검색 조건 수정'}).click();
+ await page.getByRole('link',{name:'검색 조건 수정'}).first().click();
  await expect(page).toHaveURL(/#test-search$/);
  await page.getByLabel('테스트 검색어').fill('TEST');
  await page.getByRole('button',{name:'테스트 검색 실행'}).click();
@@ -546,5 +546,14 @@ test('결과에서 관할 조건을 해제해도 법적 상태와 결과 위치�
 test('결과에서 필터를 모두 해제해도 정렬과 결과 위치를 유지한다',async ({page})=>{
  await page.goto('/?country=KR&status=granted&sort=title&page=2#asset-list-results');
  await page.getByRole('link',{name:'필터 모두 해제'}).click();
+ await expect(page).toHaveURL(/\?sort=title#asset-list-results$/);
+});
+
+test('빈 검색 결과에서 조건을 수정하거나 전체 목록으로 이동한다',async ({page})=>{
+ await page.goto('/?country=KR&sort=title#asset-list-results');
+ const empty=page.getByRole('region',{name:'검색 결과가 없습니다'});
+ await empty.getByRole('link',{name:'검색 조건 수정'}).click();
+ await expect(page).toHaveURL(/#test-search$/);
+ await empty.getByRole('link',{name:'전체 목록 보기'}).click();
  await expect(page).toHaveURL(/\?sort=title#asset-list-results$/);
 });
