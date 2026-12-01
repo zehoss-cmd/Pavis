@@ -38,14 +38,14 @@ export default async function Products({params,searchParams}:{params:Promise<{id
   {revenueFilterOptions.map(({value,label}) => <Link key={value} className="asset-overview-link"
     href={productListQuery(q,value,1)} aria-current={filter===value?'page':undefined}>{label}</Link>)}
  </nav>
- <p>매출 미입력은 어느 연도에도 매출액을 저장하지 않은 제품입니다. 0으로 입력한 매출은 입력됨으로 표시합니다. 기준연도 확인은 매출 기준연도가 전년도보다 오래된 제품입니다.</p><form key={JSON.stringify([q,filter])} method="get" className="search-form"><label>제품 검색<input type="search" name="q" maxLength={100} defaultValue={q} placeholder="제품명 검색"/></label><label>매출 정보<select name="revenue" defaultValue={filter}>{revenueFilterOptions.map(({value,label}) => <option key={value} value={value}>{label}</option>)}</select></label><button type="submit">검색</button><Link href={`/account/organizations/${id}/products`}>초기화</Link></form>
+ <p>매출 미입력은 어느 연도에도 매출액을 저장하지 않은 제품입니다. 0으로 입력한 매출은 입력됨으로 표시합니다. 기준연도 확인은 매출 기준연도가 전년도보다 오래된 제품입니다.</p><h2 id="product-search" className="asset-list-results" tabIndex={-1}>제품 검색 조건</h2><form key={JSON.stringify([q,filter])} method="get" action={assetListResultsAnchor} className="search-form"><label>제품 검색<input type="search" name="q" maxLength={100} defaultValue={q} placeholder="제품명 검색"/></label><label>매출 정보<select name="revenue" defaultValue={filter}>{revenueFilterOptions.map(({value,label}) => <option key={value} value={value}>{label}</option>)}</select></label><button type="submit">검색</button><Link href={`/account/organizations/${id}/products`}>초기화</Link></form>
  {(q||filter)&&<ul className="patent-actions" aria-label="적용 중인 제품 검색 조건">
   {q&&<li>제품명 <strong>{q}</strong> <Link href={productListQuery('',filter,1)}>검색어 지우기</Link></li>}
   {filter&&<li>매출 <strong>{revenueFilterOptions.find(option => option.value===filter)?.label}</strong> <Link href={productListQuery(q,'',1)}>매출 필터 해제</Link></li>}
  </ul>}
  <SavedSearches account={accountId} path={`/account/organizations/${id}/products`} query={q || filter ? productListQuery(q,filter,1) : null}/>
  {(q||filter) && <CopySearchLink key={productListQuery(q,filter,1)} href={`/account/organizations/${id}/products${productListQuery(q,filter,1)}`}/>}
- <AssetListResults>{error||count===null?'목록 결과':<>{q||filter?'검색 결과':'등록된 제품'} 전체 {(count??0).toLocaleString('ko-KR')}개{list.length>0&&` · ${info.firstItem.toLocaleString('ko-KR')}–${info.lastItem.toLocaleString('ko-KR')}번째 표시`}</>}</AssetListResults>
+ <AssetListResults searchAnchor="#product-search">{error||count===null?'목록 결과':<>{q||filter?'검색 결과':'등록된 제품'} 전체 {(count??0).toLocaleString('ko-KR')}개{list.length>0&&` · ${info.firstItem.toLocaleString('ko-KR')}–${info.lastItem.toLocaleString('ko-KR')}번째 표시`}</>}</AssetListResults>
     {error||count===null?<LoadError message="제품 목록을 불러오지 못했습니다."/>:<>
 
   {list.length>0

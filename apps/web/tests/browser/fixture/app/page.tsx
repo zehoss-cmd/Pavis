@@ -25,11 +25,16 @@ export default function Fixture() {
  return <main className="workspace"><div className="workspace-content"><div className="auth-page"><div className="auth-card">
   <h1>브라우저 테스트</h1>
   <a href={assetListResultsAnchor}>목록 결과 보기</a>
+  <h2 id="test-search" tabIndex={-1}>검색 조건 테스트</h2>
+  <form method="get" action={assetListResultsAnchor}>
+   <label>테스트 검색어<input name="q"/></label>
+   <button type="submit">테스트 검색 실행</button>
+  </form>
   <SavedSearches account="test-user" path="/" query="?q=TEST"/>
   <CopySearchLink href="/account/organizations/test-only/patents?country=KR&status=granted"/>
   <section aria-label="특허 현황 시험"><PatentStatusOverview counts={{total:120,byStatus:{unknown:80,granted:12,pending:28}}} search={parsePatentSearch({status:'granted',country:'US',page:'2'})}/></section>
   <section aria-label="국가별 현황 시험"><PatentCountryOverview countries={[{country:"KR",count:600},{country:"US",count:300},{country:"JP",count:100}]} sampleCount={1000} totalCount={1400} search={parsePatentSearch({country:'US',status:'granted',page:'2'})}/></section>
-  <AssetListResults>검색 결과 전체 25건</AssetListResults>
+  <AssetListResults searchAnchor="#test-search">검색 결과 전체 25건</AssetListResults>
   <AssetListPagination path="/" label="테스트 목록 페이지" page={1} last={8} pageQuery={page=>page>1 ? `?q=TEST&page=${page}` : "?q=TEST"}/>
   <section aria-label="가져오기"><ImportFormView org="test-only" handleAction={mockImport}/></section>
   <section aria-label="특허 등록 시험"><AssetFormClient org="test-only" families={[{id:'family',name:'견본 패밀리'}]} action={mockPatentSave}/></section>
