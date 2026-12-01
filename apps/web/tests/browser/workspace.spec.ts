@@ -516,3 +516,16 @@ test('목록 결과 바로가기가 검색 결과 제목으로 이동한다',asy
  await expect(page).toHaveURL(/#asset-list-results$/);
  await expect(page.getByRole('heading',{name:'검색 결과 전체 25건'})).toBeInViewport();
 });
+
+test('페이지 번호를 입력해도 검색 조건과 결과 위치가 유지된다',async ({page})=>{
+ await page.goto('/');
+ const pagination=page.getByRole('navigation',{name:'테스트 목록 페이지'});
+ const input=pagination.getByRole('spinbutton',{name:'페이지 번호'});
+ await input.fill('9');
+ await pagination.getByRole('button',{name:'이동',exact:true}).click();
+ await expect(page).not.toHaveURL(/page=9/);
+ await input.fill('4');
+ await pagination.getByRole('button',{name:'이동',exact:true}).click();
+ await expect(page).toHaveURL(/\?q=TEST&page=4#asset-list-results$/);
+ await expect(page.getByRole('heading',{name:'검색 결과 전체 25건'})).toBeInViewport();
+});

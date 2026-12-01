@@ -18,6 +18,7 @@ import { DownloadButton } from '../../../../src/components/download-button';
 import { CopySearchLink } from '../../../../src/components/copy-search-link';
 import { SavedSearches } from '../../../../src/components/saved-searches';
 import { AssetListResults, assetListResultsAnchor } from '../../../../src/components/asset-list-results';
+import { AssetListPagination } from '../../../../src/components/asset-list-pagination';
 
 export default function Fixture() {
  const [submitted,setSubmitted]=useState(0);
@@ -29,6 +30,7 @@ export default function Fixture() {
   <section aria-label="특허 현황 시험"><PatentStatusOverview counts={{total:120,byStatus:{unknown:80,granted:12,pending:28}}} search={parsePatentSearch({status:'granted',country:'US',page:'2'})}/></section>
   <section aria-label="국가별 현황 시험"><PatentCountryOverview countries={[{country:"KR",count:600},{country:"US",count:300},{country:"JP",count:100}]} sampleCount={1000} totalCount={1400} search={parsePatentSearch({country:'US',status:'granted',page:'2'})}/></section>
   <AssetListResults>검색 결과 전체 25건</AssetListResults>
+  <AssetListPagination path="/" label="테스트 목록 페이지" page={1} last={8} pageQuery={page=>page>1 ? `?q=TEST&page=${page}` : "?q=TEST"}/>
   <section aria-label="가져오기"><ImportFormView org="test-only" handleAction={mockImport}/></section>
   <section aria-label="특허 등록 시험"><AssetFormClient org="test-only" families={[{id:'family',name:'견본 패밀리'}]} action={mockPatentSave}/></section>
   <section aria-label="특허 수정 시험"><AssetFormClient org="test-only" families={[{id:'family',name:'견본 패밀리'}]} action={mockPatentSave} asset={{id:'asset',family_id:'family',title:'기존 특허',jurisdiction:'KR',application_number:'OLD',publication_number:null,registration_number:null,rights_holder:null,inventors:null,filing_date:null,priority_date:null,legal_status:'pending',source:null,verified_date:null}}/></section>

@@ -1,3 +1,4 @@
+import { AssetListPagination } from '@/components/asset-list-pagination';
 import { AssetListResults, assetListResultsAnchor } from '@/components/asset-list-results';
 import { SavedSearches } from '@/components/saved-searches';
 import { CopySearchLink } from '@/components/copy-search-link';
@@ -74,13 +75,7 @@ export default async function Patents({params,searchParams}:{params:Promise<{id:
     {!assetError&&<div className="patent-export"><DownloadButton href={`/account/organizations/${id}/patents/export${patentPageQuery(search,1)}`} filename="pavis-patents.csv" format="csv">검색 결과 CSV 다운로드</DownloadButton><p>현재 적용된 검색 조건의 전체 결과를 최대 1,000건까지 내려받습니다. 1,000건을 초과하면 조건을 좁혀 주세요.</p></div>}
     <AssetListResults>{assetError||count===null?'목록 결과':<>{filtered?'검색 결과':'등록된 특허'} 전체 {(count??0).toLocaleString('ko-KR')}건{assets.length>0&&` · ${(from+1).toLocaleString('ko-KR')}–${(from+assets.length).toLocaleString('ko-KR')}번째 표시`}</>}</AssetListResults>
     {assetError||count===null ? <LoadError message="특허 목록을 불러오지 못했습니다."/> : <>{assets.length ? <><ul className="asset-list">{assets.map((asset:Pick<Asset,'id'|'title'|'jurisdiction'|'application_number'|'legal_status'>)=><li key={asset.id}><Link href={`/account/organizations/${id}/patents/${asset.id}${detailSearch}`}><strong>{asset.title}</strong><span>{asset.jurisdiction} · {asset.application_number || '출원번호 미입력'} · {statusLabels[asset.legal_status] || '미확인'}</span></Link></li>)}</ul></> : <EmptyState title={search.page>1 ? '이 페이지에 특허가 없습니다' : filtered ? '검색 결과가 없습니다' : '아직 등록된 특허가 없습니다'} description={search.page>1 ? '같은 검색 조건에서 볼 수 있는 페이지로 이동할 수 있습니다.' : filtered ? '검색어 또는 필터를 바꿔 다시 찾아보세요.' : canWrite ? familyError ? '패밀리 목록을 불러온 뒤 직접 등록할 수 있습니다. 잠시 후 다시 시도해 주세요.' : '직접 등록하거나 파일을 가져와 특허 관리를 시작하세요.' : '특허 등록은 조직 관리자 또는 IP 관리자에게 문의해 주세요.'} action={search.page>1 ? {href:pageHref(last)+assetListResultsAnchor,label:`${last}페이지로 돌아가기`} : filtered ? {href:`/account/organizations/${id}/patents`,label:'검색 초기화'} : canWrite && !familyError ? {href:'#register-patent',label:'특허 등록하기'} : undefined}/>}</>}
-    {!assetError&&count!==null&&assets.length>0&&last>1&&<nav className="patent-pagination" aria-label="특허 목록 페이지">
-      {search.page>1&&<Link href={pageHref(1)+assetListResultsAnchor}>첫 페이지</Link>}
-      {search.page>2&&<Link href={pageHref(search.page-1)+assetListResultsAnchor}>이전</Link>}
-      <span aria-current="page">{search.page} / {last}페이지</span>
-      {search.page<last-1&&<Link href={pageHref(search.page+1)+assetListResultsAnchor}>다음</Link>}
-      {search.page<last&&<Link href={pageHref(last)+assetListResultsAnchor}>마지막 페이지</Link>}
-    </nav>}
+    {!assetError&&count!==null&&assets.length>0&&last>1&&<AssetListPagination path={`/account/organizations/${id}/patents`} label="특허 목록 페이지" page={search.page} last={last} pageQuery={pageHref}/>}
     {!assetError&&count!==null&&count>maxPage*pageSize&&<p>처음 {maxPage.toLocaleString('ko-KR')}페이지만 열 수 있습니다. 검색 조건을 좁혀 주세요.</p>}
     {familyError && <LoadError message="패밀리 목록을 불러오지 못했습니다."/>}{canWrite && !familyError && <><h2 id="create-family">패밀리 만들기</h2><form action={createFamily}><input type="hidden" name="organization" value={id}/><label>패밀리 이름<input name="name" maxLength={200} required/></label><SubmitButton>패밀리 생성</SubmitButton></form><h2 id="register-patent" tabIndex={-1}>특허 등록</h2><AssetForm org={id} families={familyList}/></>}<Link href={`/account/organizations/${id}`}> 조직 관리로</Link></div></main>;
 }

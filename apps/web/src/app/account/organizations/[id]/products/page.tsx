@@ -1,3 +1,4 @@
+import { AssetListPagination } from '@/components/asset-list-pagination';
 import { AssetListResults, assetListResultsAnchor } from '@/components/asset-list-results';
 import { SavedSearches } from '@/components/saved-searches';
 import { CopySearchLink } from '@/components/copy-search-link';
@@ -53,13 +54,7 @@ export default async function Products({params,searchParams}:{params:Promise<{id
       title={page>1?'이 페이지에 제품이 없습니다':q||filter?'검색 결과가 없습니다':'등록된 제품이 없습니다'}
       description={page>1?'같은 검색 조건에서 볼 수 있는 페이지로 이동할 수 있습니다.':q||filter?'검색어 또는 매출 정보 필터를 변경해 주세요.':canWrite?'아래에서 제품 정보를 등록해 보세요.':'제품 등록은 조직 관리자 또는 IP 관리자에게 문의해 주세요.'}
       action={page>1?{href:link(info.last)+assetListResultsAnchor,label:`${info.last}페이지로 돌아가기`}:undefined}/>}
-  {list.length>0&&info.last>1&&<nav className="patent-pagination" aria-label="제품 목록 페이지">
-   {page>1&&<Link href={link(1)+assetListResultsAnchor}>첫 페이지</Link>}
-   {page>2&&<Link href={link(page-1)+assetListResultsAnchor}>이전</Link>}
-   <span aria-current="page">{page} / {info.last}페이지</span>
-   {page<info.last-1&&<Link href={link(page+1)+assetListResultsAnchor}>다음</Link>}
-   {page<info.last&&<Link href={link(info.last)+assetListResultsAnchor}>마지막 페이지</Link>}
-  </nav>}
+  {list.length>0&&info.last>1&&<AssetListPagination path={`/account/organizations/${id}/products`} label="제품 목록 페이지" page={page} last={info.last} pageQuery={link}/>}
   {info.capped&&<p>현재 조건에서는 처음 {info.last.toLocaleString('ko-KR')}페이지만 열 수 있습니다. 검색어 또는 매출 필터로 결과를 좁혀 주세요.</p>}
  </>}
  {canWrite&&<><h2 id="register-product" tabIndex={-1}>제품 등록</h2><ProductForm org={id} previousYear={previousYear}/></>}<p>제품 매출은 입력된 참고 정보이며, 가치평가에 자동 반영되지 않습니다.</p></div></main>;

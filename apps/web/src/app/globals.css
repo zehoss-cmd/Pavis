@@ -490,3 +490,11 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px
 .asset-list-results {
   scroll-margin-top: 11rem;
 }
+
+.asset-page-jump input {
+  width: 5rem;
+  min-height: 44px;
+}
+.asset-page-jump button {
+  min-height: 44px;
+}
