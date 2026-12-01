@@ -63,7 +63,7 @@ export async function saveAsset(_previous:AssetFormState,form:FormData):Promise<
   try { result=asset ? await supabase.from('patent_assets').update(values).eq('id',asset).eq('organization_id',org).select('id').maybeSingle() : await supabase.from('patent_assets').insert({...values,organization_id:org}).select('id').single(); }
   catch { return {error:'network'}; }
   if(result.error || !result.data) return {error:result.error?.code==='23505' ? 'duplicate' : result.status===0 ? 'network' : 'save'};
-  const context=asset?detailReturnContext(form):new URLSearchParams();
+  const context=detailReturnContext(form);
   context.set('saved','1');
   redirect(`${root(org)}/${result.data.id}?${context}`);
 }

@@ -8,7 +8,7 @@ import type {Family} from '../form-data';
 import type {LookupState,PatentLookup} from '@/lib/patent-providers/types';
 
 type Provider='kipris'|'google';
-type Props={org:string;families:Family[];configured:boolean;googleConfigured?:boolean;lookup?:typeof lookupPatent};
+type Props={org:string;families:Family[];configured:boolean;googleConfigured?:boolean;returnContext?:string;lookup?:typeof lookupPatent};
 const errors={
  invalid:'입력한 특허번호 형식을 확인해 주세요.',
  unconfigured:'선택한 제공처의 서버 인증 설정이 필요합니다.',
@@ -27,7 +27,7 @@ export function ExternalLookup({configured,googleConfigured=false,...props}:Prop
  </>;
 }
 
-function ProviderLookup({org,families,provider,configured,lookup=lookupPatent}:Props&{provider:Provider}) {
+function ProviderLookup({org,families,returnContext,provider,configured,lookup=lookupPatent}:Props&{provider:Provider}) {
  const korean=provider==='kipris';
  const [number,setNumber]=useState('');
  const [mode,setMode]=useState<'lookup'|'sample'|'manual'|null>(null);
@@ -58,6 +58,6 @@ function ProviderLookup({org,families,provider,configured,lookup=lookupPatent}:P
  <button type="button" disabled={pending} onClick={()=>setMode('sample')}>[TEST] 예시 레코드 열기</button>
  {initial&&<section><h2>{mode==='manual'?'특허 정보 직접 입력':mode==='sample'?'[TEST] 등록 미리보기':'조회 결과 확인'}</h2>
  <p>{mode==='sample'?'연습용 합성 데이터입니다. 특허 등록을 누르면 현재 조직에 저장됩니다.':'명칭과 정보 출처를 확인하고 등록해 주세요.'}</p>
- <AssetFormClient key={mode+initial.application_number+initial.publication_number} org={org} families={families} initial={initial}/></section>}
+ <AssetFormClient key={mode+initial.application_number+initial.publication_number} org={org} families={families} initial={initial} returnContext={returnContext}/></section>}
  </>;
 }
