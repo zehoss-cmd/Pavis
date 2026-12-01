@@ -445,6 +445,15 @@ test('import recovery filters rows, copies issues and chooses a corrected file',
  await page.getByRole('checkbox',{name:/오류 행만 보기/}).check();
  await expect(table.getByText('NEW-001')).toHaveCount(0);
  await expect(table.getByText('2 · 오류')).toBeVisible();
+ const [report]=await Promise.all([
+  page.waitForEvent('download'),
+  page.getByRole('button',{name:'오류 목록 다운로드'}).click(),
+ ]);
+ expect(report.suggestedFilename()).toBe('pavis-patent-import-errors.txt');
+ const stream=await report.createReadStream();
+ const chunks:Buffer[]=[];
+ for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+ expect(Buffer.concat(chunks).toString('utf8')).toContain('CSV 레코드 마지막 줄 3');
  await page.getByRole('button',{name:'오류 목록 복사'}).click();
  await expect(page.locator('body')).toHaveAttribute('data-copied-errors',/CSV 레코드 마지막 줄 3/);
  const [chooser]=await Promise.all([page.waitForEvent('filechooser'),page.getByRole('button',{name:'수정한 파일 선택'}).click()]);

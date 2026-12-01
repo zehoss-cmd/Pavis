@@ -3,6 +3,7 @@ import { useActionState, useId, useRef, useState } from 'react';
 import { UnsavedChangesStatus } from '@/components/unsaved-changes-status';
 import { patentImportFileError } from '@/lib/patents/import-file';
 import Link from '@/components/navigation-link';
+import { ImportErrors } from './import-errors';
 import { handleCsv } from './actions';
 import { initialImportState, type ImportState } from './state';
 type LocalImportState = ImportState & { reviewVersion?: string };
@@ -57,25 +58,4 @@ export function ImportFormView({org,handleAction,listHref}:{org:string;handleAct
    <button className="asset-overview-link" type="button" onClick={chooseFile}>다음 파일 선택</button>
   </div>
  </section>}</>;
-}
-
-function ImportErrors({errors,chooseFile,pending}:{errors:string[];chooseFile:()=>void;pending:boolean}) {
- const [copyStatus,setCopyStatus]=useState('');
- async function copyErrors() {
-  try {
-   await navigator.clipboard.writeText(errors.join('\n'));
-   setCopyStatus('오류 목록을 복사했습니다.');
-  } catch {
-   setCopyStatus('자동 복사를 사용할 수 없습니다. 오류 메시지를 선택해 복사해 주세요.');
-  }
- }
- return <div>
-  <ul className="import-errors" role="alert">{errors.map((error,index)=><li key={index}>{error}</li>)}</ul>
-  <div className="patent-actions">
-   <button type="button" onClick={copyErrors}>오류 목록 복사</button>
-   <button type="button" onClick={chooseFile} disabled={pending}>수정한 파일 선택</button>
-  </div>
-  <p role="status">{copyStatus}</p>
-  <p>원본을 수정한 뒤 파일을 다시 선택하고 검토해 주세요. 데이터 순번은 제목 행과 빈 행을 제외한 순서입니다.</p>
- </div>;
 }
