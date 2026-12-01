@@ -33,6 +33,7 @@ test('지난 연도 매출을 유지하고 검토 이력과 수정 화면으로 
   await page.getByRole('button',{name:'Sign in'}).click();
   await expect(page).toHaveURL(/\/account$/, {timeout:60_000});
   await page.goto('/account/organizations/'+org+'/products/'+product.id);
+  await expect(page.getByRole('link',{name:'제품 목록 결과로'})).toHaveAttribute('href', /#asset-list-results$/);
   const shortcuts = page.getByRole('navigation', {name:'제품 상세 바로가기'});
   for (const width of [360, 1280]) {
     await page.setViewportSize({width, height:800});
