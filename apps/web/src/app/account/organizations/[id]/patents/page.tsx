@@ -73,9 +73,9 @@ export default async function Patents({params,searchParams}:{params:Promise<{id:
  <AssetSearchFilters label="적용 중인 특허 검색 조건" filters={[
     {label:searchFields[search.field],value:search.q,clear:{label:'검색어 지우기',query:patentPageQuery({...search,q:''},1)}},
     {label:'관할',value:search.country,clear:{label:'관할 해제',query:patentPageQuery({...search,country:''},1)}},
-    {label:'법적 상태',value:search.status ? statusLabels[search.status] : '',clear:{label:'법적 상태 해제',query:patentPageQuery({...search,status:''},1)}},
+    {label:'법적 상태',value:search.status ? statusLabels[search.status] ?? search.status : '',clear:{label:'법적 상태 해제',query:patentPageQuery({...search,status:''},1)}},
     {label:'패밀리',value:search.family ? familyList.find(family=>family.id===search.family)?.name ?? '선택한 패밀리' : '',clear:{label:'패밀리 해제',query:patentPageQuery({...search,family:''},1)}},
-    {label:'정렬',value:sortLabel},
+    {label:'정렬',value:sortLabel ?? '최근 등록순'},
  ]}/>
     {assetError||count===null ? <LoadError message="특허 목록을 불러오지 못했습니다."/> : <>{assets.length ? <><ul className="asset-list">{assets.map((asset:Pick<Asset,'id'|'title'|'jurisdiction'|'application_number'|'legal_status'>)=><li key={asset.id}><Link href={`/account/organizations/${id}/patents/${asset.id}${detailSearch}`}><strong>{asset.title}</strong><span>{asset.jurisdiction} · {asset.application_number || '출원번호 미입력'} · {statusLabels[asset.legal_status] || '미확인'}</span></Link></li>)}</ul></> : <EmptyState title={search.page>1 ? '이 페이지에 특허가 없습니다' : filtered ? '검색 결과가 없습니다' : '아직 등록된 특허가 없습니다'} description={search.page>1 ? '같은 검색 조건에서 볼 수 있는 페이지로 이동할 수 있습니다.' : filtered ? '검색어 또는 필터를 바꿔 다시 찾아보세요.' : canWrite ? familyError ? '패밀리 목록을 불러온 뒤 직접 등록할 수 있습니다. 잠시 후 다시 시도해 주세요.' : '직접 등록하거나 파일을 가져와 특허 관리를 시작하세요.' : '특허 등록은 조직 관리자 또는 IP 관리자에게 문의해 주세요.'} action={search.page>1 ? {href:pageHref(last)+assetListResultsAnchor,label:`${last}페이지로 돌아가기`} : filtered ? {href:`/account/organizations/${id}/patents`,label:'검색 초기화'} : canWrite && !familyError ? {href:'#register-patent',label:'특허 등록하기'} : undefined}/>}</>}
     {!assetError&&count!==null&&assets.length>0&&last>1&&<AssetListPagination path={`/account/organizations/${id}/patents`} label="특허 목록 페이지" page={search.page} last={last} pageQuery={pageHref}/>}
