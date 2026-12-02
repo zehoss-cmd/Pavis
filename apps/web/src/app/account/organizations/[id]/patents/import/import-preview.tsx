@@ -3,6 +3,8 @@
 import { useEffect, useId, useState } from 'react';
 import { csvHeaders, patentImportColumns } from '@/lib/patents/import-columns';
 import type { PatentCsvRow } from '@/lib/patents/csv-import';
+import { statusLabels } from '../form-data';
+import { filterImportPreview, initialPreviewFilters } from './import-preview-filters';
 import { ImportErrors } from './import-errors';
 
 const primaryColumns=csvHeaders.slice(0,3);
@@ -15,15 +17,14 @@ export function ImportPreview({rows,errors,issues,chooseFile,pending}:{
  pending:boolean;
 }) {
  const id=useId();
- const [query,setQuery]=useState('');
- const [onlyErrors,setOnlyErrors]=useState(false);
+ const [filters,setFilters]=useState(initialPreviewFilters);
  const [compact,setCompact]=useState(false);
  const [target,setTarget]=useState<{index:number}|null>(null);
  const rowId=(index:number)=>`${id}-import-row-${index}`;
- const keyword=query.trim().toLowerCase();
- const visible=rows.map((row,index)=>({row,index})).filter(({row,index})=>
-  (!onlyErrors || issues.has(index)) &&
-  (!keyword || row.title.toLowerCase().includes(keyword) || row.application_number.toLowerCase().includes(keyword)));
+ const countries=[...new Set(rows.map(row=>row.jurisdiction).filter(Boolean))].sort();
+ const statuses=[...new Set(rows.map(row=>row.legal_status).filter(Boolean))].sort();
+ const visible=filterImportPreview(rows,issues,filters);
+ const filtered=Boolean(filters.query || filters.country || filters.status || filters.onlyErrors);
  const columns=compact ? primaryColumns : csvHeaders;
 
  useEffect(()=>{
@@ -34,7 +35,7 @@ export function ImportPreview({rows,errors,issues,chooseFile,pending}:{
  },[id,target]);
 
  function jump(index:number) {
-  setQuery('');
+  setFilters(previous=>({...initialPreviewFilters,onlyErrors:previous.onlyErrors}));
   setTarget({index});
  }
 
@@ -43,16 +44,22 @@ export function ImportPreview({rows,errors,issues,chooseFile,pending}:{
    rowAnchor={index=>index<rows.length ? rowId(index) : undefined} onRowLink={jump}/>}
   {rows.length>0 && <>
    <div className="patent-actions">
-    <label>미리보기 검색 <input type="search" value={query} maxLength={300}
-     onChange={event=>setQuery(event.target.value)}/></label>
-    {issues.size>0 && <label><input type="checkbox" checked={onlyErrors}
-     onChange={event=>setOnlyErrors(event.target.checked)}/> 오류 행만 보기 ({issues.size}건)</label>}
+    <label>미리보기 검색 <input type="search" value={filters.query} maxLength={300}
+     onChange={event=>setFilters({...filters,query:event.target.value})}/></label>
+    <label>미리보기 국가 <select value={filters.country} onChange={event=>setFilters({...filters,country:event.target.value})}>
+     <option value="">모든 국가</option>{countries.map(country=><option key={country}>{country}</option>)}
+    </select></label>
+    <label>미리보기 법적 상태 <select value={filters.status} onChange={event=>setFilters({...filters,status:event.target.value})}>
+     <option value="">모든 상태</option>{statuses.map(status=><option key={status} value={status}>{statusLabels[status] ?? status}</option>)}
+    </select></label>
+    {issues.size>0 && <label><input type="checkbox" checked={filters.onlyErrors}
+     onChange={event=>setFilters({...filters,onlyErrors:event.target.checked})}/> 오류 행만 보기 ({issues.size}건)</label>}
     <button type="button" className="asset-overview-link" aria-pressed={compact} onClick={()=>setCompact(!compact)}>{compact ? '전체 열 보기' : '주요 열 보기'}</button>
+    {filtered && <button type="button" onClick={()=>setFilters(initialPreviewFilters)}>미리보기 필터 초기화</button>}
    </div>
    <p role="status">미리보기 {rows.length}행 중 {visible.length}행 표시</p>
    {visible.length===0 ? <div>
     <p>조건에 맞는 미리보기 행이 없습니다.</p>
-    <button type="button" onClick={()=>{setQuery('');setOnlyErrors(false);}}>미리보기 필터 초기화</button>
    </div> : <>
     <p className="table-scroll-hint">표를 옆으로 스크롤해 모든 항목을 확인하세요.</p>
     <div className="import-table-wrap" role="region" aria-label="특허 가져오기 미리보기 표" tabIndex={0}>
@@ -60,8 +67,8 @@ export function ImportPreview({rows,errors,issues,chooseFile,pending}:{
       <thead><tr><th scope="col">데이터 순번</th>{columns.map(column=>
        <th key={column} scope="col">{patentImportColumns[column].label}</th>)}</tr></thead>
       <tbody>{visible.map(({row,index})=><tr key={index} id={rowId(index)} tabIndex={-1}>
-       <td>{index+1}{issues.has(index) && ' · 오류'}</td>
-       {columns.map(column=><td key={column}>{row[column]}
+       <th scope="row">{index+1}{issues.has(index) && ' · 오류'}</th>
+       {columns.map(column=><td key={column}>{row[column] || <span aria-label="미입력">—</span>}
         {column==='title' && issues.has(index) && <details><summary>이 행의 오류</summary>
          <ul>{issues.get(index)?.map((message,position)=><li key={position}>{message}</li>)}</ul>
         </details>}
