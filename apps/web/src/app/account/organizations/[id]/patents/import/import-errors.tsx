@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 
 import { importIssueRow } from './import-review-issues';
 
-export function ImportErrors({errors,chooseFile,pending,rowAnchor}:{
+export function ImportErrors({errors,chooseFile,pending,rowAnchor,onRowLink}:{
  errors:string[];chooseFile:()=>void;pending:boolean;rowAnchor?:(index:number)=>string|undefined;
+ onRowLink?:(index:number)=>void;
 }) {
  const report=errors.join('\n');
  const [manualCopy,setManualCopy]=useState(false);
@@ -36,7 +37,11 @@ export function ImportErrors({errors,chooseFile,pending,rowAnchor}:{
   <ul className="import-errors" role="alert">{errors.map((error,index)=>{
    const row=importIssueRow(error);
    const target=row===null ? undefined : rowAnchor?.(row);
-   return <li key={index}>{error}{target && <>{' '}<a href={`#${target}`}>데이터 {(row ?? 0)+1}번으로 이동</a></>}</li>;
+   return <li key={index}>{error}{target && <>{' '}<a href={`#${target}`} onClick={event=>{
+    if(row===null || !onRowLink || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    onRowLink(row);
+   }}>데이터 {(row ?? 0)+1}번으로 이동</a></>}</li>;
   })}</ul>
   <div className="patent-actions">
    <button type="button" onClick={copyErrors}>오류 목록 복사</button>

@@ -447,9 +447,16 @@ test('import recovery filters rows, copies issues and chooses a corrected file',
  await page.getByRole('checkbox',{name:/오류 행만 보기/}).check();
  await expect(table.getByText('NEW-001')).toHaveCount(0);
  await expect(table.getByText('2 · 오류')).toBeVisible();
+ await page.getByRole('searchbox',{name:'미리보기 검색'}).fill('NEW-001');
+ await expect(page.getByText('조건에 맞는 미리보기 행이 없습니다.')).toBeVisible();
  await page.getByRole('link',{name:'데이터 2번으로 이동'}).click();
+ await expect(page.getByRole('searchbox',{name:'미리보기 검색'})).toHaveValue('');
  const invalidRow=table.getByRole('row').filter({hasText:'EXISTS-001'});
  await expect(invalidRow).toBeFocused();
+ await page.getByRole('button',{name:'주요 열 보기'}).click();
+ await expect(table.getByRole('columnheader',{name:'공개번호'})).toHaveCount(0);
+ await page.getByRole('button',{name:'전체 열 보기'}).click();
+ await expect(table.getByRole('columnheader',{name:'공개번호'})).toBeVisible();
  await invalidRow.getByText('이 행의 오류',{exact:true}).click();
  await expect(invalidRow.getByText(/CSV 레코드 마지막 줄 3/)).toBeVisible();
  const [report]=await Promise.all([
