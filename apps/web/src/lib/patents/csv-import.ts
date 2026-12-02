@@ -1,12 +1,11 @@
-import { maxCsvBytes } from './import-file.ts';
+import { maxCsvBytes, maxCsvRows } from './import-file.ts';
 import { parse } from 'csv-parse/sync';
 
 import { csvHeaders, requiredPatentImportHeaders, type CsvHeader } from './import-columns.ts';
 export { csvHeaders, type CsvHeader };
 export type PatentCsvRow = Record<CsvHeader,string>;
 export type CsvResult = { rows: PatentCsvRow[]; errors: string[]; locations?: readonly string[] };
-export const maxCsvRows = 100;
-export { maxCsvBytes };
+export { maxCsvBytes, maxCsvRows };
 const statusMap:Record<string,string>={unknown:'unknown',pending:'pending',granted:'granted',rejected:'rejected',withdrawn:'withdrawn',expired:'expired',lapsed:'lapsed',revoked:'revoked','미확인':'unknown','출원 중':'pending','등록':'granted','거절':'rejected','취하':'withdrawn','만료':'expired','소멸':'lapsed','무효':'revoked'};
 const numberFields = ['application_number','publication_number','registration_number'] as const;
 const dateFields = ['priority_date','filing_date','verified_date'] as const;

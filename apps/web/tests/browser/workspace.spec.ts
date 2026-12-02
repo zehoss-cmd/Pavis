@@ -440,6 +440,8 @@ test('import recovery filters rows, copies issues and chooses a corrected file',
  await page.goto('/');
  await page.locator('input[type=file]').setInputFiles({name:'mixed.csv',mimeType:'text/csv',buffer:Buffer.from('title,jurisdiction,application_number\n정상,KR,NEW-001\n중복,KR,EXISTS-001')});
  await page.getByRole('button',{name:'파일 검토',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'검토 결과'})).toBeFocused();
+ await expect(page.getByText(/오류가 있는 데이터 행 1개/)).toBeVisible();
  const table=page.getByRole('table',{name:''}).filter({hasText:'EXISTS-001'});
  await expect(table.getByText('NEW-001')).toBeVisible();
  await page.getByRole('checkbox',{name:/오류 행만 보기/}).check();
@@ -456,6 +458,9 @@ test('import recovery filters rows, copies issues and chooses a corrected file',
  expect(Buffer.concat(chunks).toString('utf8')).toContain('CSV 레코드 마지막 줄 3');
  await page.getByRole('button',{name:'오류 목록 복사'}).click();
  await expect(page.locator('body')).toHaveAttribute('data-copied-errors',/CSV 레코드 마지막 줄 3/);
+ await page.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw new Error('denied');};});
+ await page.getByRole('button',{name:'오류 목록 복사'}).click();
+ await expect(page.getByRole('textbox',{name:'복사용 오류 목록'})).toHaveValue(/CSV 레코드 마지막 줄 3/);
  const [chooser]=await Promise.all([page.waitForEvent('filechooser'),page.getByRole('button',{name:'수정한 파일 선택'}).click()]);
  await chooser.setFiles({name:'fixed.csv',mimeType:'text/csv',buffer:Buffer.from('title,jurisdiction,application_number\n정상,KR,NEW-001')});
  await expect(page.getByRole('button',{name:'확인 후 등록'})).toHaveCount(0);
