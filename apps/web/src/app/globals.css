@@ -511,3 +511,18 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+.import-table tr[id] {
+  scroll-margin-top: 11rem;
+}
+.import-table tr[id]:focus {
+  outline: 2px solid #395383;
+  outline-offset: -2px;
+}
+.import-table th:first-child,
+.import-table td:first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: var(--surface, #fff);
+}
