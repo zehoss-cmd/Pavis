@@ -1,8 +1,8 @@
 import { maxCsvBytes } from './import-file.ts';
 import { parse } from 'csv-parse/sync';
 
-export const csvHeaders = ['title','jurisdiction','application_number','publication_number','registration_number','rights_holder','inventors','priority_date','filing_date','legal_status','source','verified_date'] as const;
-export type CsvHeader = typeof csvHeaders[number];
+import { csvHeaders, requiredPatentImportHeaders, type CsvHeader } from './import-columns.ts';
+export { csvHeaders, type CsvHeader };
 export type PatentCsvRow = Record<CsvHeader,string>;
 export type CsvResult = { rows: PatentCsvRow[]; errors: string[]; locations?: readonly string[] };
 export const maxCsvRows = 100;
@@ -47,7 +47,7 @@ export function parsePatentTable(data:string[][], locations:readonly string[]=[]
   if(data.length<2) return {rows:[],errors:['제목 행과 데이터 행이 필요합니다.']};
   if(data.length-1>maxCsvRows) return {rows:[],errors:[`한 번에 최대 ${maxCsvRows}건까지 가져올 수 있습니다.`]};
   const header=data[0].map(value=>value.trim());
-  if(new Set(header).size!==header.length || header.some(key=>!csvHeaders.includes(key as CsvHeader)) || !['title','jurisdiction','application_number'].every(key=>header.includes(key))) return {rows:[],errors:['제목 행을 확인해 주세요. title, jurisdiction, application_number는 필수이며, 안내된 열 이름만 사용할 수 있습니다.']};
+  if(new Set(header).size!==header.length || header.some(key=>!csvHeaders.includes(key as CsvHeader)) || !requiredPatentImportHeaders.every(key=>header.includes(key))) return {rows:[],errors:['제목 행을 확인해 주세요. title, jurisdiction, application_number는 필수이며, 안내된 열 이름만 사용할 수 있습니다.']};
   if(data.slice(1).some(row=>row.length>header.length && row.slice(header.length).some(value=>value.trim()))) return {rows:[],errors:['제목이 없는 열에 데이터가 있습니다. 열 이름을 확인해 주세요.']};
   const result=validateRows(data.slice(1).map(row=>Object.fromEntries(header.map((key,i)=>[key,row[i]??'']))));
   return {
