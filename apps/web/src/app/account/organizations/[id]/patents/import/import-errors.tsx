@@ -2,12 +2,16 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import { importIssueRow } from './import-review-issues';
+import { categorizeImportIssues } from './import-review-issues';
 
-export function ImportErrors({errors,chooseFile,pending,rowAnchor,onRowLink}:{
+export function ImportErrors({errors,chooseFile,pending,rowAnchor,onRowLink,headingId}:{
  errors:string[];chooseFile:()=>void;pending:boolean;rowAnchor?:(index:number)=>string|undefined;
+ headingId?:string;
  onRowLink?:(index:number)=>void;
 }) {
+ const categories=categorizeImportIssues(errors);
+ const [category,setCategory]=useState<keyof typeof categories>('all');
+ const categoryLabels={all:'전체 오류',rows:'행 오류',file:'파일·기타 오류'};
  const report=errors.join('\n');
  const [manualCopy,setManualCopy]=useState(false);
  const manualField=useRef<HTMLTextAreaElement>(null);
@@ -34,8 +38,12 @@ export function ImportErrors({errors,chooseFile,pending,rowAnchor,onRowLink}:{
   window.setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
  return <div>
-  <ul className="import-errors" role="alert">{errors.map((error,index)=>{
-   const row=importIssueRow(error);
+  <h3 id={headingId} tabIndex={-1}>검토 오류</h3>
+  <label>오류 분류 <select value={category} onChange={event=>setCategory(event.target.value as keyof typeof categories)}>
+   {Object.entries(categoryLabels).map(([key,label])=><option key={key} value={key}>{label} ({categories[key as keyof typeof categories].length}건)</option>)}
+  </select></label>
+  {categories[category].length===0 && <p role="status">이 분류에 해당하는 오류가 없습니다.</p>}
+  <ul className="import-errors" role="alert">{categories[category].map(({error,index,row})=>{
    const target=row===null ? undefined : rowAnchor?.(row);
    return <li key={index}>{error}{target && <>{' '}<a href={`#${target}`} onClick={event=>{
     if(row===null || !onRowLink || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -48,6 +56,7 @@ export function ImportErrors({errors,chooseFile,pending,rowAnchor,onRowLink}:{
    <button type="button" onClick={downloadErrors}>오류 목록 다운로드</button>
    <button type="button" onClick={chooseFile} disabled={pending}>수정한 파일 선택</button>
   </div>
+  <p>복사와 다운로드에는 전체 오류가 포함됩니다.</p>
   <p role="status">{copyStatus}</p>
   {manualCopy && <label>복사용 오류 목록<textarea ref={manualField} readOnly rows={5}
    value={report} onFocus={event=>event.currentTarget.select()}/></label>}

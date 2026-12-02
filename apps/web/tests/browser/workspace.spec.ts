@@ -442,7 +442,7 @@ test('import recovery filters rows, copies issues and chooses a corrected file',
  await page.getByRole('button',{name:'파일 검토',exact:true}).click();
  await expect(page.getByRole('heading',{name:'검토 결과'})).toBeFocused();
  await expect(page.getByText(/오류가 있는 데이터 행 1개/)).toBeVisible();
- const table=page.getByRole('table',{name:''}).filter({hasText:'EXISTS-001'});
+ const table=page.getByRole('table',{name:'등록 전 특허 데이터 미리보기'}).filter({hasText:'EXISTS-001'});
  await expect(table.getByText('NEW-001')).toBeVisible();
  await page.getByRole('checkbox',{name:/오류 행만 보기/}).check();
  await expect(table.getByText('NEW-001')).toHaveCount(0);
@@ -457,7 +457,7 @@ test('import recovery filters rows, copies issues and chooses a corrected file',
  await expect(table.getByRole('columnheader',{name:'공개번호'})).toHaveCount(0);
  await page.getByRole('button',{name:'전체 열 보기'}).click();
  await expect(table.getByRole('columnheader',{name:'공개번호'})).toBeVisible();
- await invalidRow.getByText('이 행의 오류',{exact:true}).click();
+ await invalidRow.getByText(/^이 행의 오류/).click();
  await expect(invalidRow.getByText(/CSV 레코드 마지막 줄 3/)).toBeVisible();
  const [report]=await Promise.all([
   page.waitForEvent('download'),

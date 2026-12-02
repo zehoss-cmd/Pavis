@@ -14,3 +14,8 @@ export function groupImportIssues(errors:readonly string[]) {
  }
  return groups;
 }
+
+export function categorizeImportIssues(errors:readonly string[]) {
+ const all=errors.map((error,index)=>({error,index,row:importIssueRow(error)}));
+ return {all,rows:all.filter(item=>item.row!==null),file:all.filter(item=>item.row===null)};
+}
