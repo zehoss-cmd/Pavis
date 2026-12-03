@@ -24,3 +24,16 @@ export function filterImportPreview(rows:PatentCsvRow[],issues:ReadonlyMap<numbe
   return compare || a.index-b.index;
  });
 }
+
+export function previewOptions(rows:readonly PatentCsvRow[],field:'jurisdiction'|'legal_status') {
+ const counts=new Map<string,number>();
+ for(const row of rows) {
+  const value=row[field];
+  if(value) counts.set(value,(counts.get(value) ?? 0)+1);
+ }
+ return [...counts].sort(([left],[right])=>left.localeCompare(right));
+}
+
+export function activePreviewFilterCount(filters:typeof initialPreviewFilters) {
+ return [filters.query.trim(),filters.country,filters.status,filters.onlyErrors].filter(Boolean).length;
+}

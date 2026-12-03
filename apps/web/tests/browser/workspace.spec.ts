@@ -444,6 +444,13 @@ test('import recovery filters rows, copies issues and chooses a corrected file',
  await expect(page.getByText(/오류가 있는 데이터 행 1개/)).toBeVisible();
  const table=page.getByRole('table',{name:'등록 전 특허 데이터 미리보기'}).filter({hasText:'EXISTS-001'});
  await expect(table.getByText('NEW-001')).toBeVisible();
+ await expect(page.getByRole('option',{name:'KR (2건)'})).toHaveCount(1);
+ await page.getByRole('searchbox',{name:'미리보기 검색'}).fill('NEW-001');
+ await expect(page.getByText(/적용 조건 1개/)).toBeVisible();
+ await page.getByRole('button',{name:'미리보기 검색어 지우기'}).click();
+ await expect(page.getByRole('searchbox',{name:'미리보기 검색'})).toBeFocused();
+ await page.getByRole('button',{name:'첫 오류 행'}).click();
+ await expect(table.getByRole('row').filter({hasText:'EXISTS-001'})).toBeFocused();
  await page.getByRole('checkbox',{name:/오류 행만 보기/}).check();
  await expect(table.getByText('NEW-001')).toHaveCount(0);
  await expect(table.getByText('2 · 오류')).toBeVisible();

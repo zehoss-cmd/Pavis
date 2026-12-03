@@ -43,7 +43,9 @@ export function ImportErrors({errors,chooseFile,pending,rowAnchor,onRowLink,head
    {Object.entries(categoryLabels).map(([key,label])=><option key={key} value={key}>{label} ({categories[key as keyof typeof categories].length}건)</option>)}
   </select></label>
   {categories[category].length===0 && <p role="status">이 분류에 해당하는 오류가 없습니다.</p>}
-  <ul className="import-errors" role="alert">{categories[category].map(({error,index,row})=>{
+  <details open>
+   <summary>오류 목록 ({categories[category].length}건)</summary>
+   <ul className="import-errors" role="alert">{categories[category].map(({error,index,row})=>{
    const target=row===null ? undefined : rowAnchor?.(row);
    return <li key={index}>{error}{target && <>{' '}<a href={`#${target}`} onClick={event=>{
     if(row===null || !onRowLink || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -51,6 +53,7 @@ export function ImportErrors({errors,chooseFile,pending,rowAnchor,onRowLink,head
     onRowLink(row);
    }}>데이터 {(row ?? 0)+1}번으로 이동</a></>}</li>;
   })}</ul>
+  </details>
   <div className="patent-actions">
    <button type="button" onClick={copyErrors}>오류 목록 복사</button>
    <button type="button" onClick={downloadErrors}>오류 목록 다운로드</button>
@@ -60,6 +63,6 @@ export function ImportErrors({errors,chooseFile,pending,rowAnchor,onRowLink,head
   <p role="status">{copyStatus}</p>
   {manualCopy && <label>복사용 오류 목록<textarea ref={manualField} readOnly rows={5}
    value={report} onFocus={event=>event.currentTarget.select()}/></label>}
-  <p>원본을 수정한 뒤 파일을 다시 선택하고 검토해 주세요. 데이터 순번은 제목 행과 빈 행을 제외한 순서입니다.</p>
+  <p>원본을 수정한 뒤 파일을 다시 선택하고 검토해 주세요. 데이터 순번은 제목 행과 빈 행을 제외한 순서입니다. 오류에 셀 주소가 표시되면 원본 파일에서 해당 셀을 찾아 수정하세요.</p>
  </div>;
 }
