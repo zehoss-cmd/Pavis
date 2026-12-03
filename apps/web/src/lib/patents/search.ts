@@ -1,3 +1,5 @@
+export const patentSortLabels={newest:'최근 등록순',oldest:'오래된 등록순',title:'명칭순'} as const;
+
 export const searchFields = {
   title: '발명의 명칭',
   application_number: '출원번호',

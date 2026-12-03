@@ -17,7 +17,7 @@ export async function saveProduct(_state:ProductFormState,form:FormData):Promise
  let result;
  try {result=id?await supabase.from('product_assets').update(values).eq('organization_id',org).eq('id',id).select('id').maybeSingle():await supabase.from('product_assets').insert({...values,organization_id:org}).select('id').single();} catch{return {error:'network'};}
  if(result.error||!result.data)return {error:'save'};
- const params=productDetailContext(form.get('return_query'),form.get('return_revenue'),form.get('return_page'));
+ const params=productDetailContext(form.get('return_query'),form.get('return_revenue'),form.get('return_page'),form.get('return_options'));
  params.set('saved','1');
  redirect(`${root(org)}/${result.data.id}?${params}`);
 }
@@ -28,7 +28,7 @@ export async function deleteProduct(form:FormData) {
  if(authError||!user) redirect('/login');
  const {data,error}=await supabase.from('product_assets').delete().eq('organization_id',org).eq('id',id).select('id').maybeSingle();
  if(error||!data)redirect(`${root(org)}/${id}?error=${error?.code==='23503'?'linked':'delete'}`);
- const listQuery=form.get('return_to_list')==='1'?deleteReturnQuery(form.get('return_query'),form.get('return_revenue'),form.get('return_page')):'?deleted=1';
+ const listQuery=form.get('return_to_list')==='1'?deleteReturnQuery(form.get('return_query'),form.get('return_revenue'),form.get('return_page'),form.get('return_options')):'?deleted=1';
  redirect(`${root(org)}${listQuery}`);
 }
 export async function changeProductPatent(form:FormData) {
@@ -38,7 +38,7 @@ export async function changeProductPatent(form:FormData) {
  const {data:{user},error:authError}=await supabase.auth.getUser();if(authError||!user)redirect('/login');
  const result=operation==='add'?await supabase.from('product_patent_links').insert({organization_id:org,product_id:product,patent_id:patent}).select('id').single():await supabase.from('product_patent_links').delete().eq('organization_id',org).eq('product_id',product).eq('patent_id',patent).select('id').maybeSingle();
  const submitted=new URLSearchParams(String(form.get('return_context')||''));
- const context=productDetailContext(submitted.get('return_query'),submitted.get('return_revenue'),submitted.get('return_page'));
+ const context=productDetailContext(submitted.get('return_query'),submitted.get('return_revenue'),submitted.get('return_page'),submitted.get('return_options'));
  const query=parsePortfolioAssetQuery(submitted.get('asset_query'));
  const field=parseProductPatentSearchField(submitted.get('asset_field'));
  const choicePage=parsePortfolioPage(submitted.get('choice_page'));
@@ -62,7 +62,7 @@ export async function requestRevenueReview(_previous:RevenueReviewFormState,form
  const org=String(form.get('organization')||''),product=String(form.get('product')||''),evidence=String(form.get('evidence')||'').trim();
  if(!uuid.test(org)||!uuid.test(product)||!evidence||Array.from(evidence).length>1000)return {error:'invalid'};
  const path=`${root(org)}/${product}`;
- const params=productDetailContext(form.get('return_query'),form.get('return_revenue'),form.get('return_page'));
+ const params=productDetailContext(form.get('return_query'),form.get('return_revenue'),form.get('return_page'),form.get('return_options'));
  params.set('review_requested','1');
  let supabase:Awaited<ReturnType<typeof createClient>>;
  try {supabase=await createClient();const {data:{user},error}=await supabase.auth.getUser();if(error||!user)return {error:'session'};}catch{return {error:'network'};}

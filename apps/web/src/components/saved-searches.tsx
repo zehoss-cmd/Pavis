@@ -85,7 +85,7 @@ export function SavedSearches({account,path,query}:{
    const filters=new URLSearchParams(item);
    const label=[
     filters.get('q'),filters.get('country'),filters.get('status'),
-    filters.get('revenue'),filters.get('sort'),filters.get('family') ? '패밀리' : '',
+    filters.get('revenue'),filters.get('launch_year'),filters.get('currency'),filters.get('sort'),filters.get('family') ? '패밀리' : '',
    ].filter(Boolean).join(' · ');
    const title=name || label || '저장된 검색';
    return <li key={item}>

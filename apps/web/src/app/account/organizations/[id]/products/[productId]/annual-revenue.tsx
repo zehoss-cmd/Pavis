@@ -18,7 +18,7 @@ export function AnnualRevenue({org,product,revision,rows,failed,canWrite,context
   failed:boolean; canWrite:boolean; context:ReturnType<typeof productReturnContext>;
 }) {
   const path = `/account/organizations/${org}/products/${product.id}`;
-  const params = productDetailContext(context.q,context.filter,String(context.page));
+  const params = productDetailContext(context.q,context.filter,String(context.page),context.options);
   const byYear = new Map(rows.map(row => [row.revenue_year, row]));
   const history = rows.map(row => ({
     row,

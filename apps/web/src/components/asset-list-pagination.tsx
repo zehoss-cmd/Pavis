@@ -11,9 +11,9 @@ export function AssetListPagination({path,label,page,last,pageQuery}:{
  const href=(number:number)=>pageQuery(number)+assetListResultsAnchor;
  return <nav className="patent-pagination" aria-label={label}>
   {page>1 && <Link href={href(1)}>첫 페이지</Link>}
-  {page>2 && <Link href={href(page-1)}>이전</Link>}
+  {page>1 && <Link rel="prev" href={href(page-1)}>이전</Link>}
   <span aria-current="page">{page} / {last}페이지</span>
-  {page<last-1 && <Link href={href(page+1)}>다음</Link>}
+  {page<last && <Link rel="next" href={href(page+1)}>다음</Link>}
   {page<last && <Link href={href(last)}>마지막 페이지</Link>}
   <form method="get" action={path+assetListResultsAnchor} className="patent-actions asset-page-jump">
    {[...new URLSearchParams(pageQuery(1))].map(([name,value])=>

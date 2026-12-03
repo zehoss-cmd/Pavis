@@ -14,7 +14,7 @@ import { PatentExportControls } from './export-controls';
 import { SubmitButton } from '@/components/submit-button';
 import Link from '@/components/navigation-link';
 import { patentAccess } from '@/lib/patents/access';
-import { patentIdentifierPattern, literalSearchPattern, maxPage, pageSize, parsePatentSearch, patentPageQuery, searchFields, type SearchParams } from '@/lib/patents/search';
+import { patentIdentifierPattern, literalSearchPattern, maxPage, pageSize, parsePatentSearch, patentPageQuery, patentSortLabels, searchFields, type SearchParams } from '@/lib/patents/search';
 import { createFamily } from './actions';
 import { AssetForm,statusLabels,type Asset,type Family } from './form';
 import { PatentOverview } from './patent-overview';
@@ -53,7 +53,7 @@ export default async function Patents({params,searchParams}:{params:Promise<{id:
   if(!showOverview) overviewParams.set('overview','1');
   const overviewQuery=`?${overviewParams}`;
   const pageHref=(page:number)=>patentPageQuery(search,page);
-  const sortLabel={newest:'최근 등록순',oldest:'오래된 등록순',title:'명칭순'}[search.sort];
+  const sortLabel=patentSortLabels[search.sort as keyof typeof patentSortLabels];
   const familyList=(families || []) as Family[];
   const filtered=!!(search.q || search.country || search.status || search.family);
   const resetQuery=patentPageQuery({...search,q:'',country:'',status:'',family:''},1);
@@ -78,7 +78,12 @@ export default async function Patents({params,searchParams}:{params:Promise<{id:
     {label:'패밀리',value:search.family ? familyList.find(family=>family.id===search.family)?.name ?? '선택한 패밀리' : '',clear:{label:'패밀리 해제',query:patentPageQuery({...search,family:''},1)}},
     {label:'정렬',value:sortLabel ?? '최근 등록순'},
  ]}/>
-    {assetError||count===null ? <LoadError message="특허 목록을 불러오지 못했습니다."/> : <>{assets.length ? <><ul className="asset-list">{assets.map((asset:Pick<Asset,'id'|'title'|'jurisdiction'|'application_number'|'legal_status'>)=><li key={asset.id}><Link href={`/account/organizations/${id}/patents/${asset.id}${detailSearch}`}><strong>{asset.title}</strong><span>{asset.jurisdiction} · {asset.application_number || '출원번호 미입력'} · {statusLabels[asset.legal_status] || '미확인'}</span></Link>{asset.application_number && <CopyPatentNumber label={`${asset.title} 출원번호`} value={asset.application_number}/>}</li>)}</ul></> : filtered && count===0 ? <AssetSearchEmpty searchAnchor="#patent-search" resetQuery={resetQuery}/> : <EmptyState title={stalePage ? '이 페이지에 특허가 없습니다' : '아직 등록된 특허가 없습니다'} description={stalePage ? '같은 검색 조건에서 볼 수 있는 페이지로 이동할 수 있습니다.' : canWrite ? familyError ? '패밀리 목록을 불러온 뒤 직접 등록할 수 있습니다. 잠시 후 다시 시도해 주세요.' : '직접 등록하거나 파일을 가져와 특허 관리를 시작하세요.' : '특허 등록은 조직 관리자 또는 IP 관리자에게 문의해 주세요.'} action={stalePage ? {href:pageHref(last)+assetListResultsAnchor,label:`${last}페이지로 돌아가기`} : canWrite && !familyError ? {href:'#register-patent',label:'특허 등록하기'} : undefined}/>}</>}
+    {!assetError && count!==null && count>0 && <nav className="patent-actions" aria-label="특허 결과 정렬">
+      {Object.entries(patentSortLabels).map(([sort,label])=><Link key={sort} prefetch={false}
+       className="asset-overview-link" aria-current={search.sort===sort ? 'true' : undefined}
+       href={patentPageQuery({...search,sort},1)+assetListResultsAnchor}>{label}</Link>)}
+    </nav>}
+    {assetError||count===null ? <LoadError message="특허 목록을 불러오지 못했습니다."/> : <>{assets.length ? <><div className="patent-result-list"><label><input type="checkbox"/> 간결한 목록 보기</label><ul className="asset-list" aria-label="특허 검색 결과">{assets.map((asset:Pick<Asset,'id'|'title'|'jurisdiction'|'application_number'|'legal_status'>)=><li key={asset.id}><Link href={`/account/organizations/${id}/patents/${asset.id}${detailSearch}`}><strong>{asset.title}</strong><span>{asset.jurisdiction} · {asset.application_number || '출원번호 미입력'} <span className="patent-row-status">{statusLabels[asset.legal_status] || '미확인'}</span></span></Link>{asset.application_number && <CopyPatentNumber label={`${asset.title} 출원번호`} value={asset.application_number}/>}</li>)}</ul></div></> : filtered && count===0 ? <AssetSearchEmpty searchAnchor="#patent-search" resetQuery={resetQuery}/> : <EmptyState title={stalePage ? '이 페이지에 특허가 없습니다' : '아직 등록된 특허가 없습니다'} description={stalePage ? '같은 검색 조건에서 볼 수 있는 페이지로 이동할 수 있습니다.' : canWrite ? familyError ? '패밀리 목록을 불러온 뒤 직접 등록할 수 있습니다. 잠시 후 다시 시도해 주세요.' : '직접 등록하거나 파일을 가져와 특허 관리를 시작하세요.' : '특허 등록은 조직 관리자 또는 IP 관리자에게 문의해 주세요.'} action={stalePage ? {href:pageHref(last)+assetListResultsAnchor,label:`${last}페이지로 돌아가기`} : canWrite && !familyError ? {href:'#register-patent',label:'특허 등록하기'} : undefined}/>}</>}
     {!assetError&&count!==null&&assets.length>0&&last>1&&<AssetListPagination path={`/account/organizations/${id}/patents`} label="특허 목록 페이지" page={search.page} last={last} pageQuery={pageHref}/>}
     {!assetError&&count!==null&&count>maxPage*pageSize&&<p>처음 {maxPage.toLocaleString('ko-KR')}페이지만 열 수 있습니다. 검색 조건을 좁혀 주세요.</p>}
     {canWrite && <PatentRegistrationMethods org={id} canRegister={!familyError} returnContext={detailSearch.slice(1)}/>}
