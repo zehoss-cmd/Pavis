@@ -1,3 +1,4 @@
+import { CopyPatentNumber } from '@/components/copy-patent-number';
 import { PatentRegistrationMethods } from './registration-methods';
 import { PatentListMenu } from './list-menu';
 import { AssetSearchEmpty } from '@/components/asset-search-empty';
@@ -9,7 +10,7 @@ import { CopySearchLink } from '@/components/copy-search-link';
 import { PatentSearchForm } from './search-form';
 import { LoadError } from '@/components/load-error';
 import { EmptyState } from '@/components/empty-state';
-import { DownloadButton } from '@/components/download-button';
+import { PatentExportControls } from './export-controls';
 import { SubmitButton } from '@/components/submit-button';
 import Link from '@/components/navigation-link';
 import { patentAccess } from '@/lib/patents/access';
@@ -51,11 +52,6 @@ export default async function Patents({params,searchParams}:{params:Promise<{id:
   const overviewParams=new URLSearchParams(listContext);
   if(!showOverview) overviewParams.set('overview','1');
   const overviewQuery=`?${overviewParams}`;
-  const excelParams=new URLSearchParams(patentPageQuery(search,1));
-  excelParams.set('format','xlsx');
-  const pageExcelParams=new URLSearchParams(patentPageQuery(search,search.page));
-  pageExcelParams.set('format','xlsx');
-  pageExcelParams.set('scope','page');
   const pageHref=(page:number)=>patentPageQuery(search,page);
   const sortLabel={newest:'최근 등록순',oldest:'오래된 등록순',title:'명칭순'}[search.sort];
   const familyList=(families || []) as Family[];
@@ -73,11 +69,7 @@ export default async function Patents({params,searchParams}:{params:Promise<{id:
 
  <SavedSearches account={accountId} path={`/account/organizations/${id}/patents`} query={filtered || search.sort!=='newest' ? patentPageQuery(search,1) : null}/>
  {(filtered||search.sort!=='newest') && <CopySearchLink key={patentPageQuery(search,1)} href={`/account/organizations/${id}/patents${patentPageQuery(search,1)}`}/>}
-    {!assetError&&<div className="patent-export"><DownloadButton href={`/account/organizations/${id}/patents/export${patentPageQuery(search,1)}`} filename="pavis-patents.csv" format="csv">검색 결과 CSV 다운로드</DownloadButton>
-     <DownloadButton href={`/account/organizations/${id}/patents/export?${excelParams}`} filename="pavis-patents.xlsx" format="xlsx">검색 결과 Excel 다운로드</DownloadButton>
-     {assets.length>0 && <DownloadButton href={`/account/organizations/${id}/patents/export?${pageExcelParams}`}
-      filename={`pavis-patents-page-${search.page}.xlsx`} format="xlsx">현재 페이지 Excel 다운로드</DownloadButton>}
-     <p>현재 적용된 검색 조건의 전체 결과를 최대 1,000건까지 내려받습니다. 1,000건을 초과하면 조건을 좁혀 주세요. 다시 가져올 때는 파일당 100건, 256KB 한도가 적용됩니다.</p></div>}
+    {!assetError && count!==null && <PatentExportControls org={id} search={search} count={count} pageCount={assets.length}/>}
     <AssetListResults searchAnchor={filtered && count===0 && !assetError ? undefined : "#patent-search"}>{assetError||count===null?'목록 결과':<>{filtered?'검색 결과':'등록된 특허'} 전체 {(count??0).toLocaleString('ko-KR')}건{assets.length>0&&` · ${(from+1).toLocaleString('ko-KR')}–${(from+assets.length).toLocaleString('ko-KR')}번째 표시`}</>}</AssetListResults>
  <AssetSearchFilters label="적용 중인 특허 검색 조건" clearAllQuery={resetQuery} filters={[
     {label:searchFields[search.field],value:search.q,clear:{label:'검색어 지우기',query:patentPageQuery({...search,q:''},1)}},
@@ -86,7 +78,7 @@ export default async function Patents({params,searchParams}:{params:Promise<{id:
     {label:'패밀리',value:search.family ? familyList.find(family=>family.id===search.family)?.name ?? '선택한 패밀리' : '',clear:{label:'패밀리 해제',query:patentPageQuery({...search,family:''},1)}},
     {label:'정렬',value:sortLabel ?? '최근 등록순'},
  ]}/>
-    {assetError||count===null ? <LoadError message="특허 목록을 불러오지 못했습니다."/> : <>{assets.length ? <><ul className="asset-list">{assets.map((asset:Pick<Asset,'id'|'title'|'jurisdiction'|'application_number'|'legal_status'>)=><li key={asset.id}><Link href={`/account/organizations/${id}/patents/${asset.id}${detailSearch}`}><strong>{asset.title}</strong><span>{asset.jurisdiction} · {asset.application_number || '출원번호 미입력'} · {statusLabels[asset.legal_status] || '미확인'}</span></Link></li>)}</ul></> : filtered && count===0 ? <AssetSearchEmpty searchAnchor="#patent-search" resetQuery={resetQuery}/> : <EmptyState title={stalePage ? '이 페이지에 특허가 없습니다' : '아직 등록된 특허가 없습니다'} description={stalePage ? '같은 검색 조건에서 볼 수 있는 페이지로 이동할 수 있습니다.' : canWrite ? familyError ? '패밀리 목록을 불러온 뒤 직접 등록할 수 있습니다. 잠시 후 다시 시도해 주세요.' : '직접 등록하거나 파일을 가져와 특허 관리를 시작하세요.' : '특허 등록은 조직 관리자 또는 IP 관리자에게 문의해 주세요.'} action={stalePage ? {href:pageHref(last)+assetListResultsAnchor,label:`${last}페이지로 돌아가기`} : canWrite && !familyError ? {href:'#register-patent',label:'특허 등록하기'} : undefined}/>}</>}
+    {assetError||count===null ? <LoadError message="특허 목록을 불러오지 못했습니다."/> : <>{assets.length ? <><ul className="asset-list">{assets.map((asset:Pick<Asset,'id'|'title'|'jurisdiction'|'application_number'|'legal_status'>)=><li key={asset.id}><Link href={`/account/organizations/${id}/patents/${asset.id}${detailSearch}`}><strong>{asset.title}</strong><span>{asset.jurisdiction} · {asset.application_number || '출원번호 미입력'} · {statusLabels[asset.legal_status] || '미확인'}</span></Link>{asset.application_number && <CopyPatentNumber label={`${asset.title} 출원번호`} value={asset.application_number}/>}</li>)}</ul></> : filtered && count===0 ? <AssetSearchEmpty searchAnchor="#patent-search" resetQuery={resetQuery}/> : <EmptyState title={stalePage ? '이 페이지에 특허가 없습니다' : '아직 등록된 특허가 없습니다'} description={stalePage ? '같은 검색 조건에서 볼 수 있는 페이지로 이동할 수 있습니다.' : canWrite ? familyError ? '패밀리 목록을 불러온 뒤 직접 등록할 수 있습니다. 잠시 후 다시 시도해 주세요.' : '직접 등록하거나 파일을 가져와 특허 관리를 시작하세요.' : '특허 등록은 조직 관리자 또는 IP 관리자에게 문의해 주세요.'} action={stalePage ? {href:pageHref(last)+assetListResultsAnchor,label:`${last}페이지로 돌아가기`} : canWrite && !familyError ? {href:'#register-patent',label:'특허 등록하기'} : undefined}/>}</>}
     {!assetError&&count!==null&&assets.length>0&&last>1&&<AssetListPagination path={`/account/organizations/${id}/patents`} label="특허 목록 페이지" page={search.page} last={last} pageQuery={pageHref}/>}
     {!assetError&&count!==null&&count>maxPage*pageSize&&<p>처음 {maxPage.toLocaleString('ko-KR')}페이지만 열 수 있습니다. 검색 조건을 좁혀 주세요.</p>}
     {canWrite && <PatentRegistrationMethods org={id} canRegister={!familyError} returnContext={detailSearch.slice(1)}/>}

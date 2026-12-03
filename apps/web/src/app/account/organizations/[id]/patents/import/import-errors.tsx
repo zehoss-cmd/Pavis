@@ -45,9 +45,13 @@ export function ImportErrors({errors,chooseFile,pending,rowAnchor,onRowLink,head
   {categories[category].length===0 && <p role="status">이 분류에 해당하는 오류가 없습니다.</p>}
   <details open>
    <summary>오류 목록 ({categories[category].length}건)</summary>
-   <ul className="import-errors" role="alert">{categories[category].map(({error,index,row})=>{
+   {rowAnchor && onRowLink && categories[category].some(item=>item.row!==null && rowAnchor(item.row)) && <nav className="patent-actions" aria-label="오류 분류의 데이터 행">
+    {[...new Set(categories[category].flatMap(item=>item.row!==null && rowAnchor(item.row) ? [item.row] : []))].map(row=>
+     <button key={row} type="button" onClick={()=>onRowLink(row)}>{row+1}번 행</button>)}
+   </nav>}
+   <ul className="import-errors" role="alert">{categories[category].map(({error,index,row,source})=>{
    const target=row===null ? undefined : rowAnchor?.(row);
-   return <li key={index}>{error}{target && <>{' '}<a href={`#${target}`} onClick={event=>{
+   return <li key={index}>{error}{source && <small> · 원본 위치 {source}</small>}{target && <>{' '}<a href={`#${target}`} onClick={event=>{
     if(row===null || !onRowLink || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     onRowLink(row);

@@ -8,11 +8,13 @@ const contentTypes = {
   xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 };
 
-export function DownloadButton({ href, filename, format, children }: {
+export function DownloadButton({ href, filename, format, children, retryLabel, includeDate=false }: {
   href: string;
   filename: string;
   format: keyof typeof contentTypes;
   children: React.ReactNode;
+  retryLabel?:string;
+  includeDate?:boolean;
 }) {
   const [state, setState] = useState<DownloadState>('idle');
   const inFlight = useRef(false);
@@ -32,7 +34,8 @@ export function DownloadButton({ href, filename, format, children }: {
       const objectUrl = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = objectUrl;
-      link.download = filename;
+      const date = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'});
+      link.download = includeDate ? filename.replace(/(\.[^.]+)$/, `-${date.format(new Date())}$1`) : filename;
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -46,7 +49,7 @@ export function DownloadButton({ href, filename, format, children }: {
   }
 
   return <span className="download-control">
-    <button type="button" onClick={download} disabled={state === 'pending'} aria-busy={state === 'pending'}>{state === 'pending' ? '파일 준비 중...' : children}</button>
+    <button type="button" onClick={download} disabled={state === 'pending'} aria-busy={state === 'pending'}>{state === 'pending' ? '파일 준비 중...' : state === 'error' && retryLabel ? retryLabel : children}</button>
     {state === 'started' && <span role="status">다운로드가 시작되었습니다. 브라우저의 다운로드 목록을 확인해 주세요.</span>}
     {state === 'session' && <span role="alert">로그인 상태와 접근 권한을 확인한 뒤 다시 시도해 주세요.</span>}
     {state === 'too-many' && <span role="alert">결과가 너무 많습니다. 검색 조건을 좁힌 뒤 다시 시도해 주세요.</span>}

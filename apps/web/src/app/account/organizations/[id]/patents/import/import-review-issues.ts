@@ -1,6 +1,11 @@
+export function importIssueLocation(message:string):{index:number;source:string|null}|null {
+ const match=message.match(/^데이터 ([1-9]\d*)번(?: \(([^)]*)\))?/);
+ if(!match) return null;
+ const index=Number(match[1])-1;
+ return Number.isSafeInteger(index) ? {index,source:match[2] ?? null} : null;
+}
 export function importIssueRow(message:string):number|null {
- const match=message.match(/^데이터 ([1-9]\d*)번/);
- return match ? Number(match[1])-1 : null;
+ return importIssueLocation(message)?.index ?? null;
 }
 
 export function groupImportIssues(errors:readonly string[]) {
@@ -16,6 +21,9 @@ export function groupImportIssues(errors:readonly string[]) {
 }
 
 export function categorizeImportIssues(errors:readonly string[]) {
- const all=errors.map((error,index)=>({error,index,row:importIssueRow(error)}));
+ const all=errors.map((error,index)=>{
+  const location=importIssueLocation(error);
+  return {error,index,row:location?.index ?? null,source:location?.source ?? null};
+ });
  return {all,rows:all.filter(item=>item.row!==null),file:all.filter(item=>item.row===null)};
 }

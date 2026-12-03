@@ -1,8 +1,9 @@
-import { csvHeaders } from '@/lib/patents/csv-import';
+import { csvHeaders } from '@/lib/patents/import-columns';
 import { createPatentXlsx } from '@/lib/patents/xlsx-template';
 import { patentAccess } from '@/lib/patents/access';
 import { literalSearchPattern, patentIdentifierPattern, pageSize, parsePatentSearch, type SearchParams } from '@/lib/patents/search';
-import { patentCsv, patentExportLimit } from '@/domain/patents/patent-csv';
+import { patentExportLimit } from '@/domain/patents/export-limit';
+import { patentCsv } from '@/domain/patents/patent-csv';
 
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
 export async function GET(request:Request,{params}:{params:Promise<{id:string}>}) {
