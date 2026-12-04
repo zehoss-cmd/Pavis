@@ -110,12 +110,14 @@ test('a real XLSX fixture is previewed and can be confirmed', async ({page}) => 
 test('old file errors and success messages clear when another file is selected', async ({page}) => {
  await page.goto('/');
  const file=page.locator('input[type=file]');
+ const review=page.getByRole('button',{name:'파일 검토',exact:true});
  await file.setInputFiles({name:'empty.csv',mimeType:'text/csv',buffer:Buffer.alloc(0)});
- await page.getByRole('button',{name:'파일 검토',exact:true}).click();
  await expect(page.getByRole('alert').filter({hasText:'파일은 비어 있지 않아야'})).toBeVisible();
+ await expect(review).toBeDisabled();
  await file.setInputFiles({name:'valid.csv',mimeType:'text/csv',buffer:Buffer.from('title,jurisdiction,application_number\n새 특허,KR,1001')});
  await expect(page.getByRole('alert').filter({hasText:'파일은 비어 있지 않아야'})).toHaveCount(0);
- await page.getByRole('button',{name:'파일 검토',exact:true}).click();
+ await expect(review).toBeEnabled();
+ await review.click();
  await expect(page.getByRole('cell',{name:'새 특허'})).toBeVisible();
  await page.getByRole('button',{name:'확인 후 등록'}).click();
  const success=page.getByText('1건의 특허를 등록했습니다.',{exact:false});
