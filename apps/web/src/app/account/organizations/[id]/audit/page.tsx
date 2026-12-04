@@ -31,6 +31,10 @@ const labels: Record<string, string> = {
   'patent.portfolio.asset.added': '포트폴리오 특허 연결',
   'patent.portfolio.asset.removed': '포트폴리오 특허 연결 해제',
   'product.patent.contribution_updated': '제품·특허 기여율 변경',
+  'marketplace.listing.draft_saved': '거래 게시물 초안 저장',
+  'marketplace.listing.published': '거래 게시 승인',
+  'marketplace.listing.withdrawn': '거래 게시 중단',
+  'marketplace.listing.auto_withdrawn': '특허 정보 변경으로 거래 게시 자동 중단',
 };
 const roles: Record<string, string> = {admin:'관리자',ip_manager:'IP 관리자',analyst:'평가 담당자',licensing_manager:'라이선싱 담당자',viewer:'조회자'};
 const statuses: Record<string, string> = {active:'활성',inactive:'비활성'};
