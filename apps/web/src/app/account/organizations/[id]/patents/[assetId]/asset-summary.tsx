@@ -8,12 +8,12 @@ export function PatentAssetSummary({item,eventsHref}:{item:Asset;eventsHref:stri
   {label:'공개번호',value:item.publication_number},
   {label:'등록번호',value:item.registration_number},
  ];
- return <section aria-labelledby="patent-summary">
+ return <section className="record-detail-section" aria-labelledby="patent-summary">
   <h2 id="patent-summary">특허 핵심 정보</h2>
   <dl className="dcf-field-grid">
    {numbers.map(({label,value})=><div key={label}>
     <dt>{label}</dt><dd>{value || '미입력'}</dd>
-    {value && <dd><CopyPatentNumber key={value} label={label} value={value}/></dd>}
+    {value && <dd><CopyPatentNumber key={value} label={label} value={value} compact/></dd>}
    </div>)}
    <div><dt>권리자</dt><dd>{item.rights_holder || '미입력'}</dd></div>
    <div><dt>발명자</dt><dd>{item.inventors || '미입력'}</dd></div>
