@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import "./workspace-lightning.css";
 import { GetNavigationProgress } from "@/components/get-navigation-progress";
 
 const pretendard = localFont({ src: "./fonts/PretendardVariable.woff2", weight: "100 900", display: "swap" });

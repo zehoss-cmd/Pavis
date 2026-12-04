@@ -1,3 +1,4 @@
+import { WorkspacePageHeader } from '@/components/workspace-page-header';
 import { LoadError } from '@/components/load-error';
 import { EmptyState } from '@/components/empty-state';
 import { SubmitButton } from '@/components/submit-button';
@@ -17,7 +18,7 @@ export default async function Portfolios({ params, searchParams }: { params: Pro
   const { data, error } = await request.order('created_at', { ascending: false }).order('id', { ascending: false }).range(offset, offset + portfolioPageSize);
   const portfolios = (data || []).slice(0, portfolioPageSize), hasNext = (data?.length || 0) > portfolioPageSize;
   return <main className="auth-page"><Link href={`/account/organizations/${id}`} className="logo">◈ <span>PAVIS</span></Link><div className="auth-card patent-card">
-    <p className="eyebrow">PATENT PORTFOLIOS</p><h1>특허 포트폴리오</h1><p>{organization.name}의 특허를 원하는 기준으로 묶어 관리하세요.</p>
+    <WorkspacePageHeader kind="portfolio" context={organization.name} title="특허 포트폴리오" description="특허를 원하는 기준으로 묶어 관리하세요."/>
     {canWrite && <Link href={`/account/organizations/${id}/recycle-bin`}>휴지통</Link>}
     {flags.deleted && <p className="form-message" role="status">포트폴리오를 삭제했습니다.</p>}
     {flags.error && <p className="form-message" role="alert">포트폴리오를 만들지 못했습니다. 입력 내용과 권한을 확인해 주세요.</p>}

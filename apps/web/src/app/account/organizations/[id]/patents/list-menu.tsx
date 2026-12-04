@@ -12,11 +12,10 @@ const tools = [
 export function PatentListMenu({org,canWrite}:{
  org:string; canWrite:boolean;
 }) {
- return <nav aria-label="특허 자산 빠른 메뉴">
+ return <nav className="record-list-tools" aria-label="특허 자산 빠른 메뉴">
   <div className="patent-actions">
    <a className="patent-action" href="#patent-search">특허 검색</a>
    <a className="patent-action" href={assetListResultsAnchor}>목록 결과 보기</a>
-   {canWrite && <a className="patent-action" href="#registration-methods">특허 등록</a>}
   </div>
   <details>
    <summary>특허 도구 더 보기</summary>
