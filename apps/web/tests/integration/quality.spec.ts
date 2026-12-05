@@ -51,5 +51,42 @@ test('인증된 테스트 조직의 전체 건수와 현재 페이지 건수를 
   await expect(page).toHaveURL(/saved=1/);
   await page.getByRole('link',{name:'품질 점검으로 돌아가기'}).click();
   await expect(page.getByRole('heading',{name:'보완할 특허 0건'})).toBeVisible({timeout:30_000});
+
+  // Exercise the new mobile entry points without a live patent provider.
+  await page.goto('/account/organizations/'+org+'/patents?country=US');
+  await expect(page.locator('input[name="title"]')).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'패밀리 생성'})).toHaveCount(0);
+  const firstRow=page.getByRole('table',{name:'특허 검색 결과'}).locator('tbody tr').first();
+  const openHeight=(await firstRow.boundingBox())!.height;
+  await page.getByRole('checkbox',{name:'간결한 목록 보기'}).check();
+  expect((await firstRow.boundingBox())!.height).toBeLessThan(openHeight);
+  await page.getByRole('link',{name:'특허 등록',exact:true}).click();
+  await expect(page).toHaveURL(/\/patents\/register\?return_list=/);
+  const methods=page.getByRole('navigation',{name:'특허 등록 방법'});
+  await expect(methods.getByRole('link',{name:'직접 입력'})).toHaveAttribute('aria-current','page');
+  await methods.getByRole('link',{name:'외부 특허 조회'}).click();
+  await expect(page.getByLabel('데이터 제공처')).toBeVisible();
+  await expect(page.getByRole('button',{name:/예시 레코드/})).toHaveCount(0);
+  await methods.getByRole('link',{name:'CSV·Excel 일괄 등록'}).click();
+  await expect(page.getByLabel('CSV 또는 XLSX 파일')).toBeVisible();
+  await expect(page.getByRole('button',{name:'파일 검토',exact:true})).toBeDisabled();
+  await page.getByText('양식 다운로드 및 작성 방법',{exact:true}).click();
+  await expect(page.getByRole('button',{name:'빈 Excel 양식 받기'})).toBeVisible();
+  await methods.getByRole('link',{name:'직접 입력'}).click();
+  await expect(page.getByRole('button',{name:'중복 확인'})).toBeDisabled();
+  await page.getByLabel('발명의 명칭').fill('[TEST] 등록 화면 검증');
+  await page.getByLabel('관할 국가 코드').fill('US');
+  await page.getByLabel('출원번호',{exact:true}).fill('NEW-FLOW-CHECK-01');
+  await page.getByRole('button',{name:'중복 확인'}).click();
+  await expect(page.getByText('이 조직에서 같은 관할과 출원번호로 등록된 특허를 찾지 못했습니다.')).toBeVisible();
+  await expect(page.getByLabel('권리자')).toBeHidden();
+  await page.getByText('추가 정보 입력 (선택)',{exact:true}).click();
+  await expect(page.getByLabel('권리자')).toBeVisible();
+  await page.getByRole('button',{name:'특허 등록',exact:true}).click();
+  await expect(page).toHaveURL(/\/patents\/[0-9a-f-]+\?.*saved=1/);
+  await expect(page.getByRole('heading',{name:'[TEST] 등록 화면 검증'})).toBeVisible();
+  const back=page.getByRole('link',{name:'이전 특허 검색 결과로'});
+  await expect(back).toHaveAttribute('href',/country=US/);
+
   await expect(page.getByLabel('조직 전체 점검 요약')).toContainText('점검 대상 251건');
 });

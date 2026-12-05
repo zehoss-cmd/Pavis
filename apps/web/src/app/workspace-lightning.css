@@ -376,3 +376,30 @@
 .workspace .ipf-tab-panel form button:disabled{opacity:.6;cursor:not-allowed}
 .workspace .ipf-tab-panel .ipf-delete button{border-color:#c5a7a8;background:white;color:#8b282f}
 .workspace .ipf-record>.form-message{padding:10px 12px;background:#fff;border:1px solid #cadbea;border-radius:5px}
+
+.workspace .workspace-content .patent-registration .auth-card{max-width:1050px;padding:clamp(12px,3vw,25px)}
+.workspace .patent-registration .reg-heading{margin:10px 0 11px;background:#f2f6fb;border:1px solid #d7e0ed;border-top:3px solid #296eae;border-radius:6px;padding:11px 15px}
+.workspace .patent-registration .reg-heading p{margin:0;color:#526981;font-size:13px}
+.workspace .patent-registration .reg-heading h1{margin:3px 0 0;font-size:clamp(21px,2.6vw,26px)}
+.workspace .patent-registration .reg-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #d2deeb;border-radius:6px 6px 0 0;overflow:hidden}
+.workspace .patent-registration .reg-nav a:not(.logo){display:grid;place-items:center;min-height:46px;padding:7px 6px;text-align:center;font-size:14px;color:#334f6e;border-bottom:3px solid transparent;line-height:1.27}
+.workspace .patent-registration .reg-nav a+a{border-left:1px solid #d2deeb}
+.workspace .patent-registration .reg-nav a[aria-current=page]{color:#124d87;border-bottom-color:#216bb2;background:#eaf4ff}
+.workspace .patent-registration .reg-content{padding:clamp(10px,2.5vw,20px);border:1px solid #d2deeb;border-top:0;border-radius:0 0 6px 6px}
+.workspace .patent-registration .reg-content>h2{margin:0 0 6px}
+.workspace .patent-registration .reg-content>p,.workspace .patent-registration .reg-note{margin-block:0 12px;color:#465d76;line-height:1.55}
+.workspace .patent-registration .auth-card form{max-width:none;gap:13px;margin:12px 0}
+.workspace .patent-registration .patent-form .valuation-fieldset{padding:10px 12px;margin:0;min-width:0}
+.workspace .patent-registration .patent-form fieldset>.dcf-field-grid{gap:11px}
+.workspace .patent-registration .patent-form .reg-disclosure fieldset+fieldset{margin-top:10px}
+.workspace .reg-disclosure{padding:9px 11px;margin:10px 0;border:1px solid #d7e1ee;border-radius:5px;background:#f8fafc}
+.workspace .reg-disclosure>summary{cursor:pointer;color:#19568f;font-size:14px;font-weight:700}
+.workspace .reg-disclosure[open]>summary{margin-bottom:10px}
+.workspace .reg-form-actions,.workspace .reg-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.workspace .reg-form-actions a{padding:8px}
+.workspace .patent-registration .reg-provider{margin-top:12px}
+.workspace .patent-registration .reg-provider select{max-width:320px}
+@media(max-width:570px){
+ .workspace .record-list:has(.record-list-toolbar input:checked) .record-list-table tbody tr{padding-block:.28rem;gap:.1rem .55rem}
+ .workspace .record-list:has(.record-list-toolbar input:checked) .record-mobile-label{display:inline;margin-right:.2rem}
+}

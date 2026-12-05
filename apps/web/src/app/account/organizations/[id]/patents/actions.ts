@@ -21,11 +21,11 @@ async function clientForUser() {
 export async function createFamily(form:FormData) {
   const org=read(form,'organization'),name=read(form,'name');
   if(!uuid.test(org)) redirect('/account?error=1');
-  if(!name || Array.from(name).length>200) redirect(`${root(org)}?error=family`);
+  if(!name || Array.from(name).length>200) redirect(`${root(org)}/families?error=family`);
   const supabase=await clientForUser();
   const {error}=await supabase.from('patent_families').insert({organization_id:org,name});
-  if(error) redirect(`${root(org)}?error=family`);
-  redirect(`${root(org)}?family_created=1`);
+  if(error) redirect(`${root(org)}/families?error=family`);
+  redirect(`${root(org)}/families?created=1`);
 }
 export async function checkApplicationNumber(org: string, jurisdiction: string, number: string, asset?: string) {
   if (!uuid.test(org) || !/^[A-Z]{2}$/.test(jurisdiction) || number.length > 100 ||

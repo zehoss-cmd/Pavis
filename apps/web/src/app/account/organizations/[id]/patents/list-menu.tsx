@@ -1,5 +1,4 @@
 import Link from '@/components/navigation-link';
-import { assetListResultsAnchor } from '@/components/asset-list-results';
 
 const tools = [
  {path:'patents/quality',title:'데이터 품질 점검',description:'보완할 특허 정보 확인'},
@@ -13,10 +12,6 @@ export function PatentListMenu({org,canWrite}:{
  org:string; canWrite:boolean;
 }) {
  return <nav className="record-list-tools" aria-label="특허 자산 빠른 메뉴">
-  <div className="patent-actions">
-   <a className="patent-action" href="#patent-search">특허 검색</a>
-   <a className="patent-action" href={assetListResultsAnchor}>목록 결과 보기</a>
-  </div>
   <details>
    <summary>특허 도구 더 보기</summary>
    <div className="patent-actions">
