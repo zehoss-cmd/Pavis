@@ -2,15 +2,15 @@ import { test, expect } from '@playwright/test';
 
 test('quick status keeps other search controls and resets the page',async ({page})=>{
  await page.goto('/patent-record-ux?field=title&q=포장&country=KR&sort=title&page=3');
- const filter=page.getByRole('navigation',{name:'법적 상태 빠른 필터'});
- await expect(filter.getByRole('link',{name:'전체 상태'})).toHaveAttribute('aria-current','true');
- await filter.getByRole('link',{name:'출원 중'}).click();
+ const filter=page.getByRole('combobox',{name:'법적 상태 빠른 필터'});
+ await expect(filter).toHaveValue('');
+ await filter.selectOption('pending');
  await expect(page).toHaveURL(url=>url.searchParams.get('status')==='pending');
  const params=new URL(page.url()).searchParams;
- expect([...params.entries()]).toEqual([['field','title'],['q','포장'],['country','KR'],['status','pending'],['sort','title']]);
- await expect(filter.getByRole('link',{name:'출원 중'})).toHaveAttribute('aria-current','true');
+ expect(Object.fromEntries(params)).toEqual({field:'title',q:'포장',country:'KR',status:'pending',sort:'title'});
+ await expect(filter).toHaveValue('pending');
  await expect(page.getByRole('table').getByRole('row')).toHaveCount(2);
- await filter.getByRole('link',{name:'전체 상태'}).click();
+ await filter.selectOption('');
  await expect(page).toHaveURL(url=>!url.searchParams.has('status'));
  await expect(page.getByRole('table').getByRole('row')).toHaveCount(3);
 });
@@ -62,4 +62,19 @@ test('clipboard permission failure offers selectable text',async ({page})=>{
  await expect(page.getByRole('textbox',{name:'특허 링크 직접 복사'})).toHaveValue(/\/patents\/22222222-2222-4222-8222-222222222222$/);
  await page.getByRole('button',{name:'특허 서지정보 복사'}).click();
  await expect(page.getByRole('textbox',{name:'특허 서지정보 직접 복사'})).toHaveValue(/출원번호: 10-2026-0000042/);
+});
+
+test('patent search uses picklists and keeps a selected legacy jurisdiction',async ({page})=>{
+ await page.goto('/patent-record-ux?country=ZZ');
+ const mainSearch=page.locator('form.patent-search');
+ const jurisdiction=mainSearch.getByRole('combobox',{name:'관할',exact:true});
+ await expect(jurisdiction).toHaveValue('ZZ');
+ await expect(jurisdiction.locator('optgroup[label="기존 값"] option')).toHaveText('ZZ');
+ await jurisdiction.selectOption('EP');
+ await mainSearch.getByRole('combobox',{name:'법적 상태',exact:true}).selectOption('pending');
+ await mainSearch.getByRole('combobox',{name:'특허 패밀리',exact:true}).selectOption({label:'예시 패밀리'});
+ await mainSearch.getByRole('button',{name:'검색',exact:true}).click();
+ await expect(page).toHaveURL(url=>url.searchParams.get('country')==='EP' && url.searchParams.get('status')==='pending' && url.searchParams.has('family'));
+ await expect(jurisdiction).toHaveValue('EP');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 });

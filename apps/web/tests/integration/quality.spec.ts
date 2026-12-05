@@ -76,7 +76,7 @@ test('인증된 테스트 조직의 전체 건수와 현재 페이지 건수를 
   await methods.getByRole('link',{name:'직접 입력'}).click();
   await expect(page.getByRole('button',{name:'중복 확인'})).toBeDisabled();
   await page.getByLabel('발명의 명칭').fill('[TEST] 등록 화면 검증');
-  await page.getByLabel('관할 국가 코드').fill('US');
+  await page.getByRole('combobox',{name:'관할 국가 코드'}).selectOption('US');
   await page.getByLabel('출원번호',{exact:true}).fill('NEW-FLOW-CHECK-01');
   await page.getByRole('button',{name:'중복 확인'}).click();
   await expect(page.getByText('이 조직에서 같은 관할과 출원번호로 등록된 특허를 찾지 못했습니다.')).toBeVisible();
@@ -96,7 +96,7 @@ test('인증된 테스트 조직의 전체 건수와 현재 페이지 건수를 
   const registrationTitle=page.getByRole('textbox',{name:'발명의 명칭',exact:true});
   for (const [index,number] of ['KR 10-2026-0000123','KR 10-2026-0000124'].entries()){
     await registrationTitle.fill(`[TEST] 연속 등록 ${index+1}`);
-    await page.getByRole('button',{name:'한국 KR'}).click();
+    await page.getByRole('combobox',{name:'관할 국가 코드'}).selectOption('KR');
     await page.getByLabel('출원번호',{exact:true}).fill(number);
     await page.getByRole('button',{name:/숫자만 남기기/}).click();
     await page.getByRole('button',{name:'등록 후 계속 입력'}).click();
@@ -122,11 +122,12 @@ test('인증된 테스트 조직의 전체 건수와 현재 페이지 건수를 
   const results=page.getByRole('table',{name:'특허 검색 결과'});
   await expect(results.getByRole('link',{name:'[TEST] 연속 등록 2'})).toBeVisible();
   await expect(results.getByRole('link',{name:'[TEST] 연속 등록 1'})).toHaveCount(0);
-  const statuses=page.getByRole('navigation',{name:'법적 상태 빠른 필터'});
-  await statuses.getByRole('link',{name:'등록',exact:true}).click();
+  await expect(page.getByRole('combobox',{name:'특허 패밀리',exact:true})).toHaveValue(family.data!.id);
+  const statuses=page.getByRole('combobox',{name:'법적 상태 빠른 필터'});
+  await statuses.selectOption('granted');
   await expect(page).toHaveURL(url=>url.searchParams.get('status')==='granted' && url.searchParams.get('family')===family.data!.id);
   await expect(results).toHaveCount(0);
-  await statuses.getByRole('link',{name:'출원 중',exact:true}).click();
+  await statuses.selectOption('pending');
   await expect(results.getByRole('link',{name:'[TEST] 연속 등록 2'})).toBeVisible();
 
 });

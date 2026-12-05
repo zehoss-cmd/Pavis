@@ -406,11 +406,8 @@
 
 /* Patent registration shortcuts retain the same touch targets as the main form. */
 .workspace .patent-registration .reg-field{display:grid;gap:6px;align-content:start;min-width:0}
-.workspace .patent-registration .reg-quick-jurisdictions{display:flex;flex-wrap:wrap;gap:5px}
-.workspace .workspace-content .patent-registration .auth-card :is(.reg-quick-jurisdictions button,button.reg-secondary){margin:0;border:1px solid #a8bfd9;background:#fff;color:#184b77;min-height:42px;border-radius:5px;font-weight:650}
-.workspace .patent-registration .reg-quick-jurisdictions button{padding:5px 9px;font-size:13px}
-.workspace .workspace-content .patent-registration .auth-card .reg-quick-jurisdictions button[aria-pressed=true]{background:#e7f2ff;border-color:#2768a4;color:#154d83}
-.workspace .patent-registration :is(.reg-quick-jurisdictions button,button.reg-secondary):focus-visible{outline:2px solid #216bb2;outline-offset:2px}
+.workspace .workspace-content .patent-registration .auth-card button.reg-secondary{margin:0;border:1px solid #a8bfd9;background:#fff;color:#184b77;min-height:42px;border-radius:5px;font-weight:650}
+.workspace .patent-registration button.reg-secondary:focus-visible{outline:2px solid #216bb2;outline-offset:2px}
 .workspace .patent-registration .reg-number-actions{display:flex;flex-wrap:wrap;gap:6px}
 .workspace .patent-registration .reg-field-hint{margin:0;color:#465d76;font-size:13px}
 .workspace .patent-registration .reg-saved{padding:10px 12px;background:#edf8f1;border:1px solid #bcd9c6;border-radius:6px}
@@ -421,9 +418,6 @@
 .workspace .patent-registration .reg-file-drop input{min-width:0;max-width:100%;width:100%}
 
 .workspace .patent-quick-status{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:9px 0 12px}
-.workspace .patent-quick-status>span{margin-inline-end:3px;font-size:13px;font-weight:700;color:#445e77}
-.workspace .workspace-content .auth-card .patent-quick-status a{display:inline-flex;align-items:center;min-height:36px;padding:4px 9px;border:1px solid #c2d2e3;border-radius:5px;color:#244e73;background:#fff;font-size:13px}
-.workspace .workspace-content .auth-card .patent-quick-status a[aria-current=true]{background:#e7f2ff;border-color:#2b689e;color:#164977}
 .workspace .ipf-record-utilities{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;border-top:1px solid #d9e3ee;align-items:center}
 .workspace .ipf-utility-copy{display:flex;gap:6px;flex-wrap:wrap}
 .workspace .ipf-record-utilities :is(button, a).ipf-button{min-height:38px;color:#214f76;font-size:13px;cursor:pointer}
@@ -431,7 +425,11 @@
 .workspace .ipf-copy-feedback:empty{display:none}
 .workspace .ipf-copy-feedback label{display:grid;gap:4px}
 .workspace .ipf-copy-feedback textarea{box-sizing:border-box;width:100%;max-width:680px;border:1px solid #c2d2e3;padding:5px 7px;resize:vertical}
-.workspace .ipf-record-utilities .ipf-button:focus-visible,.workspace .patent-quick-status a:focus-visible{outline:2px solid #2670b9;outline-offset:1px}
+.workspace .ipf-record-utilities .ipf-button:focus-visible,.workspace .patent-quick-status select:focus-visible{outline:2px solid #2670b9;outline-offset:1px}
 @media(max-width:600px){
- .workspace .workspace-content .auth-card .patent-quick-status a,.workspace .ipf-record-utilities :is(button,a).ipf-button{min-height:44px}
+ .workspace .ipf-record-utilities :is(button,a).ipf-button{min-height:44px}
 }
+
+.workspace .patent-quick-status label{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px;color:#445e77}
+.workspace .workspace-content .auth-card .patent-quick-status select{width:auto;min-width:9rem;max-width:100%;min-height:42px;padding-block:6px;padding-inline:10px}
+.workspace select[name=jurisdiction],.workspace select[name=country],.workspace select[name=family]{min-width:0;max-width:100%}

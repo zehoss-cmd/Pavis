@@ -3,13 +3,11 @@ import { useActionState, useState, useId, useTransition, type ChangeEvent } from
 import { UnsavedChangesStatus } from '@/components/unsaved-changes-status';
 import { SubmitButton } from '@/components/submit-button';
 import Link from '@/components/navigation-link';
+import { PatentJurisdictionOptions } from '@/components/patent-jurisdiction-options';
 import { saveAsset, checkApplicationNumber } from './actions';
 import type { PatentLookup } from '@/lib/patent-providers/types';
 import { suggestedKoreanApplicationNumber } from '@/lib/patents/registration-input';
 import { statusLabels, type Asset, type Family, type AssetFormState } from './form-data';
-const quickJurisdictions = [
- ['KR','한국'], ['US','미국'], ['EP','유럽'], ['WO','PCT'], ['JP','일본'], ['CN','중국'],
-] as const;
 export function AssetFormClient({org,families,asset,initial,returnContext,compactRegistration=false,cancelHref,action=saveAsset}:{org:string;families:Family[];asset?:Asset;initial?:PatentLookup;returnContext?:string;compactRegistration?:boolean;cancelHref?:string;action?:typeof saveAsset}) {
  const [state,formAction,pending]=useActionState(action,{error:null} as AssetFormState);
  const [baseline]=useState(()=>({
@@ -90,12 +88,9 @@ export function AssetFormClient({org,families,asset,initial,returnContext,compac
   <fieldset className="valuation-fieldset" disabled={pending}><legend>특허 기본 정보</legend><div className="dcf-field-grid">
    <label className="dcf-field-wide">발명의 명칭<input name="title" maxLength={300} value={values.title} onChange={change} required/></label>
    <div className="reg-field">
-    <label>관할 국가 코드<input name="jurisdiction" maxLength={2} minLength={2} pattern="[A-Za-z]{2}" placeholder="예: KR, US" value={values.jurisdiction} onChange={change} required/></label>
-    {compactRegistration && <div role="group" aria-label="관할 빠른 선택" className="reg-quick-jurisdictions">
-     {quickJurisdictions.map(([code,label])=><button type="button" key={code} aria-pressed={country===code} onClick={()=>{
-      setValues(current=>({...current,jurisdiction:code}));setFormattedNotice(false);
-     }}>{label} {code}</button>)}
-    </div>}
+    <label>관할 국가 코드<select name="jurisdiction" value={values.jurisdiction} onChange={change} required>
+     <PatentJurisdictionOptions placeholder="관할을 선택하세요" current={baseline.jurisdiction}/>
+    </select></label>
    </div>
    <div className="reg-field">
     {compactRegistration && families.length>0 && <label>패밀리 이름으로 검색

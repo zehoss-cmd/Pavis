@@ -2,6 +2,7 @@ import '../../../../../src/app/workspace-lightning.css';
 import { WorkspacePageHeader } from '../../../../../src/components/workspace-page-header';
 import { parsePatentSearch, type SearchParams } from '../../../../../src/lib/patents/search';
 import { PatentResultTable } from '../../../../../src/app/account/organizations/[id]/patents/patent-result-table';
+import { PatentSearchForm } from '../../../../../src/app/account/organizations/[id]/patents/search-form';
 import { PatentQuickStatus } from '../../../../../src/app/account/organizations/[id]/patents/quick-status';
 import { PatentRecordUtilities } from '../../../../../src/app/account/organizations/[id]/patents/[assetId]/record-utilities';
 import { PatentAssetSummary } from '../../../../../src/app/account/organizations/[id]/patents/[assetId]/asset-summary';
@@ -30,6 +31,7 @@ export default async function Page({searchParams}:{searchParams:Promise<SearchPa
   </main> :
    <main className="auth-page"><div className="auth-card patent-card">
     <WorkspacePageHeader kind="patent" context="예시 조직" title="특허 자산" description="등록된 특허의 검색과 권리 현황을 확인합니다."/>
+    <PatentSearchForm search={search} families={[{id:family,name:"예시 패밀리"}]} resetHref={listPath}/>
     <h2 id="asset-list-results">특허 목록</h2>
     <PatentQuickStatus search={search}/>
     <PatentResultTable assets={assets.filter(asset=>!search.status || asset.legal_status===search.status)} href={()=>listPath+'?view=detail'} densityKey={`pavis:patent-list-density:${scope}:${organization}`}/>

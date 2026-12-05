@@ -64,7 +64,7 @@ export default async function Patents({params,searchParams}:{params:Promise<{id:
     </section>}{flags.deleted && <p className="form-message" role="status">특허를 삭제했습니다.</p>}{flags.error && <p className="form-message" role="alert">{flags.error==='duplicate' ? '같은 국가에 동일한 출원번호가 이미 등록되어 있습니다.' : '저장하지 못했습니다. 입력 내용과 권한을 확인해 주세요.'}</p>}
     <section aria-labelledby="patent-search">
       <h2 id="patent-search" className="asset-list-results" tabIndex={-1}>특허 검색</h2>
-      <PatentSearchForm search={search} resetHref={`/account/organizations/${id}/patents`}/>
+      <PatentSearchForm search={search} families={familyList} resetHref={`/account/organizations/${id}/patents`}/>
     </section>
 
     <AssetListResults searchAnchor={filtered && count===0 && !assetError ? undefined : "#patent-search"}>{assetError||count===null?'목록 결과':<>{filtered?'검색 결과':'등록된 특허'} 전체 {(count??0).toLocaleString('ko-KR')}건{assets.length>0&&` · ${(from+1).toLocaleString('ko-KR')}–${(from+assets.length).toLocaleString('ko-KR')}번째 표시`}</>}</AssetListResults>
