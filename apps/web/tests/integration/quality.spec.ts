@@ -36,6 +36,16 @@ test('인증된 테스트 조직의 전체 건수와 현재 페이지 건수를 
   await page.getByLabel('점검 항목',{exact:true}).selectOption('7');
   await expect(page.getByRole('heading',{name:'보완할 특허 1건'})).toBeVisible();
   await page.getByRole('link',{name:/검증 특허 0 ·/}).click();
+  await expect(page.getByRole('region',{name:'특허 하이라이트'})).toBeVisible();
+  await expect(page.getByRole('list',{name:'법적 절차 단계'})).toBeVisible();
+  await expect(page.getByRole('complementary',{name:'대표 도면 및 활동'})).toContainText('아직 등록된 법적 이벤트가 없습니다.');
+  await page.getByRole('tab',{name:'문서',exact:true}).click();
+  await expect(page.getByRole('tabpanel',{name:'문서',exact:true})).toContainText('연결되어 있지 않습니다');
+  await page.getByRole('tab',{name:'문서',exact:true}).press('ArrowRight');
+  await expect(page.getByRole('tabpanel',{name:'패밀리'})).toContainText('연결된 특허 패밀리가 없습니다');
+  await expect(page.getByRole('link',{name:'거래 게시물 관리'})).toBeVisible();
+  await page.getByRole('link',{name:'정보 수정',exact:true}).click();
+  await expect(page.getByRole('tab',{name:'편집'})).toHaveAttribute('aria-selected','true');
   await page.locator('input[name="rights_holder"]').fill('확인된 권리자');
   await page.locator('form').filter({has:page.locator('input[name="rights_holder"]')}).getByRole('button',{name:/저장/}).click();
   await expect(page).toHaveURL(/saved=1/);
