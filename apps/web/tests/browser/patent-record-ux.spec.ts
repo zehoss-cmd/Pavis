@@ -82,11 +82,36 @@ test('patent search uses picklists and keeps a selected legacy jurisdiction',asy
 test('patent search fields stay compact while action buttons keep their padding',async ({page})=>{
  await page.goto('/patent-record-ux');
  const search=page.locator('form.patent-search');
- const expectedHeight=(page.viewportSize()?.width??0)<=760?40:36;
+ const expectedHeight=(page.viewportSize()?.width??0)<=760?38:34;
  for(const field of [search.getByRole('searchbox'),search.getByRole('combobox',{name:'관할',exact:true}),page.getByRole('combobox',{name:'법적 상태 빠른 필터'})]){
   await expect(field).toHaveCSS('font-size','14px');
-  await expect(field).toHaveCSS('padding-top','5px');
+  await expect(field).toHaveCSS('padding-top','3px');
+  await expect(field).toHaveCSS('padding-bottom','3px');
   expect((await field.boundingBox())?.height).toBe(expectedHeight);
  }
  await expect(search.getByRole('button',{name:'검색',exact:true})).toHaveCSS('padding-top','12px');
+});
+
+test('browser default text scaling enlarges patent fields and reflows the narrow search form',async ({page,context})=>{
+ await page.setViewportSize({width:390,height:844});
+ const cdp=await context.newCDPSession(page);
+ await cdp.send('Page.setFontSizes',{fontSizes:{standard:32}});
+ await page.goto('/patent-record-ux?country=KR');
+ const search=page.locator('form.patent-search');
+ const country=search.getByRole('combobox',{name:'관할',exact:true});
+ const searchTerm=search.getByRole('searchbox');
+ await expect(country).toHaveCSS('font-size','28px');
+ await expect(searchTerm).toHaveCSS('font-size','28px');
+ await expect(country).toHaveCSS('padding-top','3px');
+ expect((await country.boundingBox())?.height).toBeGreaterThanOrEqual(76);
+ const columns=await search.evaluate(node=>getComputedStyle(node).gridTemplateColumns);
+ expect(columns.trim().split(/\s+/)).toHaveLength(1);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await country.selectOption('EP');
+ await expect(country).toHaveValue('EP');
+ await page.goto('/patent-registration');
+ const title=page.getByRole('textbox',{name:'발명의 명칭',exact:true});
+ await expect(title).toHaveCSS('font-size','28px');
+ expect((await title.boundingBox())?.height).toBeGreaterThanOrEqual(76);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 });

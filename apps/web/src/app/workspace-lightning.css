@@ -431,20 +431,26 @@
 }
 
 .workspace .patent-quick-status label{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px;color:#445e77}
-.workspace .workspace-content .auth-card .patent-quick-status select{width:auto;min-width:9rem;max-width:100%;min-height:42px;padding-block:6px;padding-inline:10px}
+.workspace .workspace-content .auth-card .patent-quick-status select{width:auto;min-width:min(9rem,100%);max-width:100%;min-height:42px;padding-block:6px;padding-inline:10px}
 .workspace select[name=jurisdiction],.workspace select[name=country],.workspace select[name=family]{min-width:0;max-width:100%}
 
 .workspace .workspace-content .auth-card .patent-search .search-actions{grid-column:1/-1}
 .workspace .patent-search .search-actions :is(button,a){white-space:nowrap}
 
-/* Compact patent fields without changing type size, textarea space or action buttons. */
+/* Compact patent fields follow the browser default font size; preserve open-ended height. */
 .workspace .workspace-content :is(.patent-registration .auth-card,.auth-card .patent-search,.auth-card .patent-quick-status,.auth-card .patent-choice-search,.ipf-tab-panel .patent-form)
  :is(input:not([type]),input[type="text"],input[type="search"],input[type="date"],select) {
- min-height:36px;
- padding-block:5px;
+ min-height:max(34px,2.125rem);
+ padding-block:3px;
+ font-size:.875rem;
  line-height:1.35;
 }
 @media (max-width:760px) {
  .workspace .workspace-content :is(.patent-registration .auth-card,.auth-card .patent-search,.auth-card .patent-quick-status,.auth-card .patent-choice-search,.ipf-tab-panel .patent-form)
-  :is(input:not([type]),input[type="text"],input[type="search"],input[type="date"],select) { min-height:40px; }
+  :is(input:not([type]),input[type="text"],input[type="search"],input[type="date"],select) { min-height:max(38px,2.375rem); }
+}
+
+/* An enlarged browser default also reflows the narrow patent search grid. */
+@media (max-width:23em) {
+ .workspace .workspace-content .auth-card form.patent-search { grid-template-columns:minmax(0,1fr); }
 }

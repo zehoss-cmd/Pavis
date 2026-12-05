@@ -63,10 +63,11 @@ test('single-line registration inputs and picklists stay compact without shrinki
  await page.goto('/patent-registration');
  const title=page.getByRole('textbox',{name:'발명의 명칭',exact:true});
  const jurisdiction=page.getByRole('combobox',{name:'관할 국가 코드'});
- const expectedHeight=(page.viewportSize()?.width??0)<=760?40:36;
+ const expectedHeight=(page.viewportSize()?.width??0)<=760?38:34;
  for(const field of [title,jurisdiction]){
   await expect(field).toHaveCSS('font-size','14px');
-  await expect(field).toHaveCSS('padding-top','5px');
+  await expect(field).toHaveCSS('padding-top','3px');
+  await expect(field).toHaveCSS('padding-bottom','3px');
   expect((await field.boundingBox())?.height).toBe(expectedHeight);
  }
  await jurisdiction.selectOption('KR');
