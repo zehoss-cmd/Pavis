@@ -2,13 +2,15 @@
 
 import { useRef, useState } from 'react';
 import {
- emptyReferenceRfr, referenceRfr, referenceRfrTerm, referenceRfrVersion, rfrDiscountSpreads, sampleReferenceRfr,
+ emptyReferenceRfr, referenceRfr, referenceRfrReadiness, referenceRfrTerm, referenceRfrVersion, rfrDiscountSpreads, sampleReferenceRfr,
  type ReferenceRfrInput, type RfrDiscountSpread,
 } from '@/domain/valuations/reference-rfr';
 
 import { rfrMoneyInUnit, rfrMoneyToBase, rfrMoneyUnits, type RfrMoneyUnit } from '@/domain/valuations/reference-rfr-money';
 import { referenceRfrCsv } from '@/domain/valuations/reference-rfr-csv';
 import { ReferenceCashflowChart } from './reference-cashflow-chart';
+import { ReferenceDecisionReview } from './reference-decision-review';
+import type { ReferenceRfrSnapshot } from '@/domain/valuations/reference-rfr-decision';
 
 const blankMoney={netSales:'',annualCost:''};
 type MoneyDraft={unit:RfrMoneyUnit;money:typeof blankMoney};
@@ -24,6 +26,7 @@ export function ReferenceRfrForm() {
  const [values,setValues]=useState(emptyReferenceRfr);
  const [result,setResult]=useState<ReturnType<typeof referenceRfr>|null>(null);
  const [example,setExample]=useState(false);
+ const [baseline,setBaseline]=useState<ReferenceRfrSnapshot|null>(null);
  const [money,setMoney]=useState(blankMoney);
  const [unit,setUnit]=useState<RfrMoneyUnit>('1');
  const [moneyError,setMoneyError]=useState('');
@@ -36,6 +39,13 @@ export function ReferenceRfrForm() {
   if(netSales===null||annualCost===null)return null;
   return {...values,netSales,annualCost};
  }
+ const currentInputs=amountInputs();
+ const readiness=referenceRfrReadiness(currentInputs??{...values,netSales:'',annualCost:''});
+ const stages=[
+  {id:'rfr-term',label:'권리와 기간',issue:readiness.term},
+  {id:'rfr-royalty',label:'비교 로열티',issue:readiness.royalty},
+  {id:'rfr-finance',label:'매출·비용·할인',issue:readiness.finance},
+ ];
  function switchUnit(next:RfrMoneyUnit) {
   const inputs=amountInputs();
   if(!inputs){setMoneyError('잘못 입력된 금액을 먼저 수정하면 단위를 바꿀 수 있습니다.');return;}
@@ -85,9 +95,21 @@ export function ReferenceRfrForm() {
   <button type="button" className="ipf-button" onClick={()=>{setValues(sampleReferenceRfr);setResult(null);setExample(true);
    setUnit('1');setMoney({netSales:sampleReferenceRfr.netSales,annualCost:sampleReferenceRfr.annualCost});setMoneyError('');setSpread(2);drafts.current={};}}>가상 예시 불러오기</button>
   {example && <p role="status" className="reference-note">예시에서 시작한 계산입니다. 기본값은 실제 계약이나 권장 요율이 아닙니다.</p>}
+  <section className="reference-checklist" aria-labelledby="rfr-readiness">
+   <h2 id="rfr-readiness">계산 전 입력 점검</h2>
+   <p className="reference-hint">입력 형식만 확인합니다. 기간이나 비교 근거의 적정성을 판정하지 않습니다.</p>
+   <ul>{stages.map(stage=><li key={stage.id}>
+    <button type="button" className="reference-jump" onClick={()=>{
+     const section=document.getElementById(stage.id);section?.focus();section?.scrollIntoView({block:'start'});
+    }}>{stage.label}</button>
+    <span data-ready={!stage.issue}>{stage.issue?'확인 필요':'입력 완료'}</span>
+    {stage.issue&&<small>{stage.issue}</small>}
+   </li>)}</ul>
+  </section>
+  {baseline&&!result?.ok&&<p className="reference-note">이전 결과 A를 고정해 두었습니다. 가정을 수정한 뒤 다시 계산하면 비교할 수 있습니다.</p>}
   {/* Inputs have no HTML name: even a pre-hydration native submit cannot put them in a URL. */}
   <form onSubmit={event=>{event.preventDefault();compute(spread);}} className="reference-rfr-form">
-   <fieldset className="valuation-fieldset"><legend>1. 권리와 수익 기간</legend><div className="dcf-field-grid">
+   <fieldset className="valuation-fieldset" id="rfr-term" tabIndex={-1}><legend>1. 권리와 수익 기간</legend><div className="dcf-field-grid">
     {input('평가 기준일','valuationDate','date')}{input('권리 효익 종료일','rightsEnd','date')}{input('경제적 수명 종료일','economicEnd','date')}
     {input('계약상 효익 종료일 (선택)','licenseEnd','date',true)}
     <label className="dcf-field-wide">기간 확인 근거<textarea value={values.termEvidence} onChange={e=>change('termEvidence',e.currentTarget.value)} required minLength={10} maxLength={600} rows={2} placeholder="권리 상태·기간 확인 출처와 경제적 수명 근거"/></label>
@@ -95,14 +117,14 @@ export function ReferenceRfrForm() {
    <p className="reference-period-preview" role="status">{!horizon ? '기간 미리보기: 기준일과 종료일을 입력하면 반영 기간이 표시됩니다.'
     : horizon.ok ? <>기간 미리보기: <strong>{horizon.years}년 {horizon.days}일</strong> · <strong>{horizon.end}</strong> 종료 · 제한 요인: {horizon.limiting.join(', ')}</>
     : horizon.message}</p></fieldset>
-   <fieldset className="valuation-fieldset"><legend>2. 비교 로열티와 적용 범위</legend><div className="dcf-field-grid">
+   <fieldset className="valuation-fieldset" id="rfr-royalty" tabIndex={-1}><legend>2. 비교 로열티와 적용 범위</legend><div className="dcf-field-grid">
     {select('로열티율 출처','sourceType',[['','선택'],['agreement','비교 가능한 라이선스 계약'],['adjusted-benchmark','조정 근거가 있는 업종 통계'],['none','비교 근거 없음']])}
     {select('로열티율 적용 대상','scope',[['','선택'],['target','이 특허에 해당하는 요율'],['bundle','여러 특허·기술을 묶은 요율']])}
     {values.scope==='bundle' && input('묶음에서 해당 특허 배분율 (%)','coverage')}
     {input('하한 로열티율 (%)','lowRoyalty')}{input('기준 로열티율 (%)','baseRoyalty')}{input('상한 로열티율 (%)','highRoyalty')}
     <label className="dcf-field-wide">유사성 및 요율 조정 근거<textarea value={values.evidence} onChange={e=>change('evidence',e.currentTarget.value)} required minLength={10} maxLength={1000} rows={3} placeholder="자료명·기준일, 제품·지역·독점성·기간, 순매출 기준과 비교 조정 근거"/></label>
    </div><p>순매출 기준 요율만 적용합니다. 해당 특허에 이미 귀속된 요율에는 별도 배분율을 적용하지 않습니다.</p></fieldset>
-   <fieldset className="valuation-fieldset"><legend>3. 매출·비용·할인 가정</legend><div className="dcf-field-grid">
+   <fieldset className="valuation-fieldset" id="rfr-finance" tabIndex={-1}><legend>3. 매출·비용·할인 가정</legend><div className="dcf-field-grid">
     <label>통화<select value={values.currency} onChange={e=>switchCurrency(e.currentTarget.value)}>{['KRW','USD','EUR','JPY'].map(code=><option key={code}>{code}</option>)}</select></label>
     {values.currency==='KRW' && <label>원화 입력 단위<select value={unit} onChange={e=>switchUnit(e.currentTarget.value as RfrMoneyUnit)}>
      {rfrMoneyUnits.map(([value,label])=><option key={value} value={value}>{label}</option>)}
@@ -116,7 +138,7 @@ export function ReferenceRfrForm() {
    <button type="submit" disabled={values.sourceType==='none'}>검토 금액 계산</button>
    {result && !result.ok && <p className="form-message" role="alert">{result.message}</p>}
   </form>
-  {result?.ok && <section className="reference-results" aria-labelledby="reference-result">
+  {result?.ok && currentInputs && <section className="reference-results" aria-labelledby="reference-result">
    <h2 id="reference-result">추정 현재가치</h2>
    <p className="reference-amount" role="status">{fmt(result.value.base)} {result.value.currency}</p>
    <p>민감도 범위 {fmt(result.value.low)} ~ {fmt(result.value.high)} {result.value.currency} · 적용 기준요율 {fmt(result.value.effectiveRoyalty)}%</p>
@@ -128,6 +150,7 @@ export function ReferenceRfrForm() {
     <button type="button" className="ipf-button" onClick={download}>검토 결과 CSV 받기</button>
    </div>
    <p className="reference-hint">CSV에는 수치 가정과 계산 결과만 담깁니다. 자유 입력 근거는 포함되지 않지만 재무 수치를 공유하기 전 내용을 확인하세요.</p>
+   <ReferenceDecisionReview input={currentInputs} value={result.value} example={example} baseline={baseline} setBaseline={setBaseline}/>
    <div className="cashflow-table-wrap" tabIndex={0} role="region" aria-label="민감도 표">
    <table><caption>로열티율 × 할인율 민감도 · {result.value.currency}</caption><thead><tr><th scope="col">할인율</th>{result.value.royaltyRates.map((rate,i)=><th scope="col" key={i}>{['하한','기준','상한'][i]} {fmt(rate)}%</th>)}</tr></thead>
     <tbody>{result.value.matrix.map(row=><tr key={row.discount}><th scope="row">{fmt(row.discount)}%</th>{row.values.map((value,i)=><td key={i}>{fmt(value)}</td>)}</tr>)}</tbody>

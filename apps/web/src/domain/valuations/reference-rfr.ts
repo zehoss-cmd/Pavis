@@ -76,19 +76,44 @@ export function referenceRfrTerm(input:TermInput) {
    : {ok:false as const,message:messages[data.reason]};
 }
 
+function prepare(input:ReferenceRfrInput) {
+ const horizon=term(input);
+ const [sales,cost]=moneyFields.map(key=>decimal(input[key],0,1e12));
+ const [growth,low,base,high,tax,discount]=rateFields.map(key=>decimal(input[key],key==='growth'?-100:0,100));
+ const coverage=input.scope==='target' ? 100 : input.scope==='bundle' ? decimal(input.coverage,0,100) : NaN;
+ const checks={
+  term: !horizon.ok ? messages[horizon.reason] : input.termEvidence.trim().length<10 ? '기간 확인 근거를 10자 이상 입력하세요.' : null,
+  royalty: !['agreement','adjusted-benchmark'].includes(input.sourceType)||input.evidence.trim().length<10
+   ? '비교 출처를 선택하고 유사성 및 조정 근거를 10자 이상 입력하세요.'
+   : !Number.isFinite(coverage) ? messages.scope
+   : ![low,base,high].every(Number.isFinite) ? '하한·기준·상한 로열티율을 0~100% 범위에서 입력하세요.'
+   : low>base||base>high ? messages.royaltyOrder : null,
+  finance: ![sales,cost,growth,tax,discount].every(Number.isFinite)||!currencies.some(x=>x===input.currency)
+   ? messages.assumptions : null,
+ };
+ return {horizon,sales,cost,growth,low,base,high,tax,discount,coverage,checks};
+}
+
+export function referenceRfrReadiness(input:ReferenceRfrInput) {
+ const prepared=prepare(input);
+ const {horizon,sales,growth,checks}=prepared;
+ // Use the same forecast limit as the calculation, including partial final periods.
+ if(!checks.finance&&horizon.ok) {
+  const lastYear=horizon.years+(horizon.days>0?1:0);
+  if(sales*Math.pow(1+growth/100,lastYear-1)>1e13)return {...checks,finance:messages.scale};
+ }
+ return checks;
+}
+
 type Calculation={ok:true;value:ReferenceRfrResult}|{ok:false;message:string};
 export function referenceRfr(input:ReferenceRfrInput,spread:RfrDiscountSpread=2):Calculation {
  const err=(key:keyof typeof messages):Calculation=>({ok:false,message:messages[key]});
+ const {horizon,sales,cost,growth,low,base,high,tax,discount,coverage,checks}=prepare(input);
  if(!['agreement','adjusted-benchmark'].includes(input.sourceType)||input.evidence.trim().length<10||input.termEvidence.trim().length<10) return err('missingEvidence');
- const horizon=term(input);
  if(!horizon.ok)return err(horizon.reason);
  const {start,end,limiting}=horizon;
- if(!rfrDiscountSpreads.includes(spread))return err('assumptions');
- const [sales,cost]=moneyFields.map(key=>decimal(input[key],0,1e12));
- const [growth,low,base,high,tax,discount]=rateFields.map(key=>decimal(input[key],key==='growth'?-100:0,100));
- if(![sales,cost,growth,low,base,high,tax,discount].every(Number.isFinite)||!currencies.some(x=>x===input.currency))return err('assumptions');
+ if(!rfrDiscountSpreads.includes(spread)||checks.finance||![low,base,high].every(Number.isFinite))return err('assumptions');
  if(low>base||base>high)return err('royaltyOrder');
- const coverage=input.scope==='target' ? 100 : input.scope==='bundle' ? decimal(input.coverage,0,100) : NaN;
  if(!Number.isFinite(coverage))return err('scope');
  const periods:{year:number;from:number;until:number;days:number;fullDays:number;netSales:number;factor:number}[]=[];
  for(let year=1;year<=20;year++){

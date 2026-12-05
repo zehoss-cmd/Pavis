@@ -31,3 +31,26 @@
  .workspace .workspace-content .auth-card .reference-result-tools button{min-height:44px}
  .workspace .reference-chart li{grid-template-columns:3em minmax(2rem,1fr) minmax(4rem,auto)}
 }
+.workspace .reference-checklist,.workspace .reference-review-card{
+ padding:.75rem;border:1px solid #cbdcec;border-radius:7px;background:#fff;min-width:0;overflow-wrap:anywhere
+}
+.workspace .reference-checklist{margin-block:.85rem}
+.workspace .reference-checklist h2,.workspace .reference-review-card h3{font-size:1rem;margin:0;color:#173c66}
+.workspace .reference-checklist ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem}
+.workspace .reference-checklist li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.15rem .4rem;padding:.35rem .45rem;background:#f4f8fc;border-radius:5px}
+.workspace .reference-checklist li small{grid-column:1/-1;color:#435d78}
+.workspace .reference-checklist li span{font-size:.74rem;color:#773600}
+.workspace .reference-checklist li span[data-ready=true]{color:#126047}
+.workspace .workspace-content .auth-card .reference-checklist .reference-jump{color:#173c66;text-align:start;background:transparent;border:0;padding:0;margin:0;text-decoration:underline;min-height:44px;font-size:.86rem;width:auto}
+.workspace .reference-rfr-form fieldset{scroll-margin-top:4.5rem}
+.workspace .reference-rfr-form fieldset:focus{outline:2px solid #507faf}
+.workspace .reference-review{display:grid;gap:.6rem;margin-block:.85rem}
+.workspace .reference-review details.reference-review-card{margin:0}
+.workspace .reference-review summary{font-weight:650;color:#173c66}
+.workspace .reference-review .reference-delta{padding:.45rem;background:#edf5fc;border-radius:4px}
+.workspace .reference-bridge{margin:.6rem 0 0}
+.workspace .reference-bridge div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.2rem .65rem;border-bottom:1px solid #d7e2f0;padding:.3rem 0}
+.workspace .reference-bridge div:last-child{font-weight:700}
+.workspace .reference-bridge dd{margin:0;font-variant-numeric:tabular-nums}
+.workspace .reference-summary-text{width:100%;resize:vertical}
+@media(max-width:730px){.workspace .reference-checklist ul{grid-template-columns:minmax(0,1fr)}}
