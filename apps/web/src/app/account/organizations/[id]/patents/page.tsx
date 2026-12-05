@@ -39,8 +39,9 @@ export default async function Patents({params,searchParams}:{params:Promise<{id:
   const assets=result.data??[];
   const last=Math.min(maxPage,Math.max(1,Math.ceil((count??0)/pageSize)));
   const listContext=patentPageQuery(search,search.page).slice(1);
-  const detailSearch=listContext?`?${new URLSearchParams({return_list:listContext})}`:'';
-  const registerHref=`/account/organizations/${id}/patents/register${detailSearch}`;
+  const registrationSearch=listContext?`?${new URLSearchParams({return_list:listContext})}`:'';
+  const detailSearch=`?${new URLSearchParams({return_list:listContext})}`;
+  const registerHref=`/account/organizations/${id}/patents/register${registrationSearch}`;
   const showOverview=flags.overview==='1';
   const overviewParams=new URLSearchParams(listContext);
   if(!showOverview) overviewParams.set('overview','1');
