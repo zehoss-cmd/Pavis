@@ -90,8 +90,10 @@ test('인증된 테스트 조직의 전체 건수와 현재 페이지 건수를 
   await expect(back).toHaveAttribute('href',/country=US/);
 
   await back.click();
+  await expect(page).toHaveURL(/\/patents\?country=US/);
   await page.getByRole('link',{name:'특허 등록',exact:true}).click();
-  const registrationTitle=page.getByLabel('발명의 명칭');
+  await expect(page).toHaveURL(/\/patents\/register\?return_list=/);
+  const registrationTitle=page.getByRole('textbox',{name:'발명의 명칭',exact:true});
   for (const [index,number] of ['KR 10-2026-0000123','KR 10-2026-0000124'].entries()){
     await registrationTitle.fill(`[TEST] 연속 등록 ${index+1}`);
     await page.getByRole('button',{name:'한국 KR'}).click();
