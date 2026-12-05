@@ -1,0 +1,13 @@
+.workspace .workspace-content .auth-card.reference-valuation{max-width:970px}
+.workspace .reference-valuation .reference-note{border:1px solid #b9cde3;background:#f1f8ff;border-radius:6px;padding:.6rem .75rem}
+.workspace .reference-valuation .reference-rfr-form{margin-top:.8rem}
+.workspace .reference-valuation .reference-rfr-form input,.workspace .reference-valuation .reference-rfr-form select{min-width:0}
+.workspace .reference-results{margin-block:1rem;padding:.8rem;border:1px solid #c4d8ec;border-radius:7px;background:#f7faff}
+.workspace .reference-valuation .reference-amount{font-size:clamp(1.2rem,3vw,1.8rem);font-weight:750;overflow-wrap:anywhere;color:#173c66}
+.workspace .reference-results table{width:100%;border-collapse:collapse;text-align:start;font-size:.86rem}
+.workspace .reference-results :is(td,th){border-bottom:1px solid #d7e2f0;padding:.55rem .65rem;white-space:nowrap;text-align:start}
+.workspace .reference-results caption{text-align:start;font-weight:650;padding:.4rem 0;color:#314b68}
+.workspace .reference-valuation details{margin-top:.75rem}
+.workspace .reference-valuation summary{cursor:pointer}
+.workspace .reference-valuation ul{padding-inline-start:1.3rem}
+@media(max-width:560px){.workspace .reference-valuation .dcf-field-grid{grid-template-columns:minmax(0,1fr)}}

@@ -1,0 +1,33 @@
+import {test,expect} from '@playwright/test';
+
+test('reference RFR calculates a bounded example without sending or storing its assumptions',async ({page})=>{
+ await page.goto('/reference-rfr');
+ const sample=page.getByRole('button',{name:'가상 예시 불러오기'});
+ await sample.click();
+ await expect(page.getByLabel('기준 로열티율 (%)')).toHaveValue('3');
+ const inputs=page.locator('form.reference-rfr-form :is(input,select,textarea)');
+ expect(await inputs.evaluateAll(fields=>fields.every(field=>!field.hasAttribute('name')))).toBeTruthy();
+ const requests:string[]=[];
+ page.on('request',request=>requests.push(request.url()));
+ const calculate=page.getByRole('button',{name:'검토 금액 계산'});
+ await calculate.click();
+ const result=page.getByRole('region',{name:'추정 현재가치'});
+ await expect(result).toContainText('2030-07-01');
+ await expect(result).toContainText('제한 요인: 경제적 수명');
+ await expect(result.getByRole('table',{name:/민감도/})).toBeVisible();
+ await result.getByText('연도별 산정 근거',{exact:true}).click();
+ await expect(result).toContainText('181/365일');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.getByLabel('로열티율 적용 대상').selectOption('bundle');
+ await expect(result).toHaveCount(0);
+ await page.getByLabel('묶음에서 해당 특허 배분율 (%)').fill('50');
+ await calculate.click();
+ await expect(result).toContainText('적용 기준요율 1.5%');
+ await page.getByLabel('로열티율 출처').selectOption('none');
+ await expect(calculate).toBeDisabled();
+ await expect(result).toHaveCount(0);
+ await expect(page.getByText('비교 근거가 없으면 이 방법으로 금액을 산출하지 않습니다.')).toBeVisible();
+ expect(requests).toEqual([]);
+ await page.reload();
+ await expect(page.getByLabel('첫해 대상 제품 순매출')).toHaveValue('');
+});
