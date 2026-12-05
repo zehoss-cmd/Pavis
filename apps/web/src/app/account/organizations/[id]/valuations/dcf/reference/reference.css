@@ -1,23 +1,29 @@
 .workspace .workspace-content .auth-card.reference-valuation{max-width:970px}
-.workspace .reference-valuation .reference-note{border:1px solid #b9cde3;background:#f1f8ff;border-radius:6px;padding:.6rem .75rem}
+.workspace .reference-valuation .reference-note{border:1px solid #b9cde3;background:#f1f8ff;border-radius:6px;padding:3px}
 .workspace .reference-valuation .reference-rfr-form{margin-top:.8rem}
-.workspace .reference-valuation .reference-rfr-form input,.workspace .reference-valuation .reference-rfr-form select{min-width:0}
-.workspace .reference-results{margin-block:1rem;padding:.8rem;border:1px solid #c4d8ec;border-radius:7px;background:#f7faff}
+.workspace .workspace-content .auth-card.reference-valuation .valuation-fieldset,
+.workspace .workspace-content .auth-card.reference-valuation .valuation-fieldset :is(input,select,textarea),
+.workspace .workspace-content .auth-card.reference-valuation textarea.reference-summary-text{min-width:0;min-height:0;padding:3px;box-sizing:border-box}
+.workspace .workspace-content .auth-card.reference-valuation .valuation-fieldset :is(input,select,textarea){line-height:1.4}
+.workspace .reference-valuation .valuation-fieldset legend{padding:3px}
+.workspace .reference-valuation .valuation-fieldset .dcf-field-grid{gap:.45rem .75rem}
+.workspace .reference-valuation .valuation-fieldset .dcf-field-grid label{gap:3px}
+.workspace .reference-results{margin-block:1rem;padding:3px;border:1px solid #c4d8ec;border-radius:7px;background:#f7faff}
 .workspace .reference-valuation .reference-amount{font-size:clamp(1.2rem,3vw,1.8rem);font-weight:750;overflow-wrap:anywhere;color:#173c66}
 .workspace .reference-results table{width:100%;border-collapse:collapse;text-align:start;font-size:.86rem}
-.workspace .reference-results :is(td,th){border-bottom:1px solid #d7e2f0;padding:.55rem .65rem;white-space:nowrap;text-align:start}
-.workspace .reference-results caption{text-align:start;font-weight:650;padding:.4rem 0;color:#314b68}
+.workspace .reference-results :is(td,th){border-bottom:1px solid #d7e2f0;padding:3px;white-space:nowrap;text-align:start}
+.workspace .reference-results caption{text-align:start;font-weight:650;padding:3px;color:#314b68}
 .workspace .reference-valuation details{margin-top:.75rem}
 .workspace .reference-valuation summary{cursor:pointer}
 .workspace .reference-valuation ul{padding-inline-start:1.3rem}
 @media(max-width:560px){.workspace .reference-valuation .dcf-field-grid{grid-template-columns:minmax(0,1fr)}}
-.workspace .reference-period-preview{padding:.55rem .65rem;background:#f1f8ff;border-left:3px solid #507faf;color:#294d73;overflow-wrap:anywhere}
+.workspace .reference-period-preview{padding:3px;background:#f1f8ff;border-left:3px solid #507faf;color:#294d73;overflow-wrap:anywhere}
 .workspace .reference-result-tools{display:flex;align-items:end;flex-wrap:wrap;gap:.45rem .85rem;margin:.65rem 0}
 .workspace .workspace-content .auth-card .reference-result-tools label{margin:0;min-width:0}
-.workspace .workspace-content .auth-card .reference-result-tools select{display:block;min-height:38px;margin-block-start:.25rem;width:100%;padding-block:3px;font-size:.86rem}
-.workspace .workspace-content .auth-card .reference-result-tools button{width:auto;min-height:40px;margin:0}
+.workspace .workspace-content .auth-card .reference-result-tools select{display:block;min-height:0;margin-block-start:.25rem;width:100%;padding:3px;font-size:.86rem}
+.workspace .workspace-content .auth-card .reference-result-tools button{width:auto;min-height:40px;margin:0;padding:3px}
 .workspace .reference-valuation .reference-hint{font-size:.8rem;color:#415a75;margin:.35rem 0 .65rem}
-.workspace .reference-chart{margin:.85rem 0;padding:.65rem;border:1px solid #d2dfed;border-radius:6px;background:#fff}
+.workspace .reference-chart{margin:.85rem 0;padding:3px;border:1px solid #d2dfed;border-radius:6px;background:#fff}
 .workspace .reference-chart figcaption{font-weight:700;color:#294d73}
 .workspace .reference-chart p{margin:.2rem 0 .45rem;font-size:.8rem}
 .workspace .reference-chart ol{list-style:none;padding:0;margin:0;display:grid;gap:.3rem}
@@ -32,31 +38,34 @@
  .workspace .reference-chart li{grid-template-columns:3em minmax(2rem,1fr) minmax(4rem,auto)}
 }
 .workspace .reference-checklist,.workspace .reference-review-card{
- padding:.75rem;border:1px solid #cbdcec;border-radius:7px;background:#fff;min-width:0;overflow-wrap:anywhere
+ padding:3px;border:1px solid #cbdcec;border-radius:7px;background:#fff;min-width:0;overflow-wrap:anywhere
 }
 .workspace .reference-checklist{margin-block:.85rem}
 .workspace .reference-checklist h2,.workspace .reference-review-card h3{font-size:1rem;margin:0;color:#173c66}
 .workspace .reference-checklist ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem}
-.workspace .reference-checklist li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.15rem .4rem;padding:.35rem .45rem;background:#f4f8fc;border-radius:5px}
+.workspace .reference-checklist li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:.15rem .4rem;padding:3px;background:#f4f8fc;border-radius:5px}
 .workspace .reference-checklist li small{grid-column:1/-1;color:#435d78}
 .workspace .reference-checklist li span{font-size:.74rem;color:#773600}
 .workspace .reference-checklist li span[data-ready=true]{color:#126047}
-.workspace .workspace-content .auth-card .reference-checklist .reference-jump{color:#173c66;text-align:start;background:transparent;border:0;padding:0;margin:0;text-decoration:underline;min-height:44px;font-size:.86rem;width:auto}
+.workspace .workspace-content .auth-card .reference-checklist .reference-jump{color:#173c66;text-align:start;background:transparent;border:0;padding:3px;margin:0;text-decoration:underline;min-height:44px;font-size:.86rem;width:auto}
 .workspace .reference-rfr-form fieldset{scroll-margin-top:4.5rem}
 .workspace .reference-rfr-form fieldset:focus{outline:2px solid #507faf}
 .workspace .reference-review{display:grid;gap:.6rem;margin-block:.85rem}
 .workspace .reference-review details.reference-review-card{margin:0}
 .workspace .reference-review summary{font-weight:650;color:#173c66}
-.workspace .reference-review .reference-delta{padding:.45rem;background:#edf5fc;border-radius:4px}
+.workspace .reference-review .reference-delta{padding:3px;background:#edf5fc;border-radius:4px}
 .workspace .reference-bridge{margin:.6rem 0 0}
-.workspace .reference-bridge div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.2rem .65rem;border-bottom:1px solid #d7e2f0;padding:.3rem 0}
+.workspace .reference-bridge div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.2rem .65rem;border-bottom:1px solid #d7e2f0;padding:3px}
 .workspace .reference-bridge div:last-child{font-weight:700}
 .workspace .reference-bridge dd{margin:0;font-variant-numeric:tabular-nums}
 .workspace .reference-summary-text{width:100%;resize:vertical}
 @media(max-width:730px){.workspace .reference-checklist ul{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){
  .workspace .reference-review table{table-layout:fixed;font-size:.77rem}
- .workspace .reference-review :is(th,td){white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.4;padding:.42rem .23rem}
+ .workspace .reference-review :is(th,td){white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.4;padding:3px}
  .workspace .reference-review thead th:first-child{width:29%}
  .workspace .reference-review :is(th,td):not(:first-child){text-align:end}
 }
+
+.workspace .workspace-content .auth-card.reference-valuation > button,
+.workspace .workspace-content .auth-card.reference-valuation .reference-rfr-form > button{padding:3px;min-height:44px}

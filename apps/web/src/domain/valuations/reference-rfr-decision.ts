@@ -39,14 +39,18 @@ export function referenceRfrReconcile(value:ReferenceRfrResult) {
 export const formatRfrNumber=(n:number)=>n.toLocaleString('ko-KR',{maximumFractionDigits:2});
 export const formatRfrDelta=(n:number)=>Math.abs(n)<0.005?'0':(n>0?'+':'−')+formatRfrNumber(Math.abs(n));
 
+// Display only: truncate toward zero; never use these strings to calculate or export audit data.
+export const formatRfrAmount=(n:number)=>(Math.trunc(n)||0).toLocaleString('ko-KR');
+export const formatRfrAmountDelta=(n:number)=>Math.abs(n)<1?'0':(n>0?'+':'−')+formatRfrAmount(Math.abs(n));
+
 export function referenceRfrBrief(input:ReferenceRfrInput,result:ReferenceRfrResult,example:boolean,version:string) {
  const str=(n:number)=>formatRfrNumber(n);
  return [
   '[PAVIS 특허 로열티공제법 · 내부 사전검토]',
   '구분: '+(example?'가상 예시':'직접 입력')+' | 모델: '+version,
   '평가 기준일: '+input.valuationDate+' | 효익 종료일(미포함): '+result.end,
-  '추정 현재가치: '+str(result.base)+' '+result.currency,
-  '민감도 범위: '+str(result.low)+' ~ '+str(result.high)+' '+result.currency,
+  '추정 현재가치: '+formatRfrAmount(result.base)+' '+result.currency,
+  '민감도 범위: '+formatRfrAmount(result.low)+' ~ '+formatRfrAmount(result.high)+' '+result.currency,
   '적용 기준요율: '+str(result.effectiveRoyalty)+'% | 세후 할인율: '+str(Number(input.discount))+'%',
   '공인 감정 또는 거래가격이 아니며 민감도 범위는 신뢰구간이 아닙니다.',
  ].join('\n');

@@ -1,4 +1,5 @@
 import type { ReferenceRfrRow } from '@/domain/valuations/reference-rfr';
+import { formatRfrAmount } from '@/domain/valuations/reference-rfr-decision';
 
 export function ReferenceCashflowChart({rows,currency}:{rows:ReferenceRfrRow[];currency:string}) {
  const scale=Math.max(1,...rows.map(row=>Math.abs(row.presentValue)));
@@ -10,7 +11,7 @@ export function ReferenceCashflowChart({rows,currency}:{rows:ReferenceRfrRow[];c
     <span>{row.year}년차</span>
     <span aria-hidden="true" className="reference-chart-track"><i data-negative={row.presentValue<0}
       style={{width:`${Math.abs(row.presentValue)/scale*50}%`}}/></span>
-    <strong>{row.presentValue.toLocaleString('ko-KR',{maximumFractionDigits:2})}</strong>
+    <strong>{formatRfrAmount(row.presentValue)}</strong>
    </li>)}
   </ol>
  </figure>;
