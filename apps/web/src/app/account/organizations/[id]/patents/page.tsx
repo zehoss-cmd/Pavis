@@ -1,5 +1,6 @@
 import { WorkspacePageHeader } from '@/components/workspace-page-header';
 import { PatentResultTable } from './patent-result-table';
+import { PatentQuickStatus } from './quick-status';
 import { PatentListMenu } from './list-menu';
 import { AssetSearchEmpty } from '@/components/asset-search-empty';
 import { AssetSearchFilters } from '@/components/asset-search-filters';
@@ -74,7 +75,8 @@ export default async function Patents({params,searchParams}:{params:Promise<{id:
     {label:'패밀리',value:search.family ? familyList.find(family=>family.id===search.family)?.name ?? '선택한 패밀리' : '',clear:{label:'패밀리 해제',query:patentPageQuery({...search,family:''},1)}},
     {label:'정렬',value:sortLabel ?? '최근 등록순'},
  ]}/>
-    {assetError||count===null ? <LoadError message="특허 목록을 불러오지 못했습니다."/> : <>{assets.length ? <PatentResultTable assets={assets} href={assetId=>`/account/organizations/${id}/patents/${assetId}${detailSearch}`}/> : filtered && count===0 ? <AssetSearchEmpty searchAnchor="#patent-search" resetQuery={resetQuery}/> : <EmptyState title={stalePage ? '이 페이지에 특허가 없습니다' : '아직 등록된 특허가 없습니다'} description={stalePage ? '같은 검색 조건에서 볼 수 있는 페이지로 이동할 수 있습니다.' : canWrite ? '직접 입력, 외부 조회, 파일 일괄 등록 중에서 선택할 수 있습니다.' : '특허 등록은 조직 관리자 또는 IP 관리자에게 문의해 주세요.'} action={stalePage ? {href:pageHref(last)+assetListResultsAnchor,label:`${last}페이지로 돌아가기`} : canWrite ? {href:registerHref,label:'특허 등록하기'} : undefined}/>}</>}
+    <PatentQuickStatus search={search}/>
+    {assetError||count===null ? <LoadError message="특허 목록을 불러오지 못했습니다."/> : <>{assets.length ? <PatentResultTable assets={assets} densityKey={`pavis:patent-list-density:${accountId}:${id}`} href={assetId=>`/account/organizations/${id}/patents/${assetId}${detailSearch}`}/> : filtered && count===0 ? <AssetSearchEmpty searchAnchor="#patent-search" resetQuery={resetQuery}/> : <EmptyState title={stalePage ? '이 페이지에 특허가 없습니다' : '아직 등록된 특허가 없습니다'} description={stalePage ? '같은 검색 조건에서 볼 수 있는 페이지로 이동할 수 있습니다.' : canWrite ? '직접 입력, 외부 조회, 파일 일괄 등록 중에서 선택할 수 있습니다.' : '특허 등록은 조직 관리자 또는 IP 관리자에게 문의해 주세요.'} action={stalePage ? {href:pageHref(last)+assetListResultsAnchor,label:`${last}페이지로 돌아가기`} : canWrite ? {href:registerHref,label:'특허 등록하기'} : undefined}/>}</>}
     {!assetError&&count!==null&&assets.length>0&&last>1&&<AssetListPagination path={`/account/organizations/${id}/patents`} label="특허 목록 페이지" page={search.page} last={last} pageQuery={pageHref}/>}
     {!assetError&&count!==null&&count>maxPage*pageSize&&<p>처음 {maxPage.toLocaleString('ko-KR')}페이지만 열 수 있습니다. 검색 조건을 좁혀 주세요.</p>}
     <details className="reg-disclosure"><summary>검색 즐겨찾기 및 링크</summary>

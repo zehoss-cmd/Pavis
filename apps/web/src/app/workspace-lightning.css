@@ -419,3 +419,19 @@
 .workspace .patent-registration .reg-file-drop p{margin:0 0 8px;color:#405a75}
 .workspace .patent-registration .reg-file-drop p:last-child{margin:8px 0 0;font-size:13px}
 .workspace .patent-registration .reg-file-drop input{min-width:0;max-width:100%;width:100%}
+
+.workspace .patent-quick-status{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:9px 0 12px}
+.workspace .patent-quick-status>span{margin-inline-end:3px;font-size:13px;font-weight:700;color:#445e77}
+.workspace .workspace-content .auth-card .patent-quick-status a{display:inline-flex;align-items:center;min-height:36px;padding:4px 9px;border:1px solid #c2d2e3;border-radius:5px;color:#244e73;background:#fff;font-size:13px}
+.workspace .workspace-content .auth-card .patent-quick-status a[aria-current=true]{background:#e7f2ff;border-color:#2b689e;color:#164977}
+.workspace .ipf-record-utilities{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;border-top:1px solid #d9e3ee;align-items:center}
+.workspace .ipf-utility-copy{display:flex;gap:6px;flex-wrap:wrap}
+.workspace .ipf-record-utilities :is(button, a).ipf-button{min-height:38px;color:#214f76;font-size:13px;cursor:pointer}
+.workspace .ipf-copy-feedback{order:1;font-size:13px;flex-basis:100%}
+.workspace .ipf-copy-feedback:empty{display:none}
+.workspace .ipf-copy-feedback label{display:grid;gap:4px}
+.workspace .ipf-copy-feedback textarea{box-sizing:border-box;width:100%;max-width:680px;border:1px solid #c2d2e3;padding:5px 7px;resize:vertical}
+.workspace .ipf-record-utilities .ipf-button:focus-visible,.workspace .patent-quick-status a:focus-visible{outline:2px solid #2670b9;outline-offset:1px}
+@media(max-width:600px){
+ .workspace .workspace-content .auth-card .patent-quick-status a,.workspace .ipf-record-utilities :is(button,a).ipf-button{min-height:44px}
+}

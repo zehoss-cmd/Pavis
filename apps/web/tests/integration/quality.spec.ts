@@ -111,4 +111,22 @@ test('인증된 테스트 조직의 전체 건수와 현재 페이지 건수를 
   expect(saved.error).toBeNull();
   expect(saved.data).toHaveLength(2);
 
+  const family=await client.from('patent_families').insert({organization_id:org,name:'[TEST] 편의 기능 패밀리'}).select('id').single();
+  expect(family.error).toBeNull();
+  const assigned=await client.from('patent_assets').update({family_id:family.data!.id,legal_status:'pending'})
+    .eq('organization_id',org).eq('application_number','1020260000124').select('id').single();
+  expect(assigned.error).toBeNull();
+  await page.reload();
+  await page.getByRole('link',{name:'같은 패밀리 특허 보기'}).click();
+  await expect(page).toHaveURL(url=>url.searchParams.get('family')===family.data!.id);
+  const results=page.getByRole('table',{name:'특허 검색 결과'});
+  await expect(results.getByRole('link',{name:'[TEST] 연속 등록 2'})).toBeVisible();
+  await expect(results.getByRole('link',{name:'[TEST] 연속 등록 1'})).toHaveCount(0);
+  const statuses=page.getByRole('navigation',{name:'법적 상태 빠른 필터'});
+  await statuses.getByRole('link',{name:'등록',exact:true}).click();
+  await expect(page).toHaveURL(url=>url.searchParams.get('status')==='granted' && url.searchParams.get('family')===family.data!.id);
+  await expect(results).toHaveCount(0);
+  await statuses.getByRole('link',{name:'출원 중',exact:true}).click();
+  await expect(results.getByRole('link',{name:'[TEST] 연속 등록 2'})).toBeVisible();
+
 });

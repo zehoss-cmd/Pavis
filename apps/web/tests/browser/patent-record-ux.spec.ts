@@ -1,0 +1,65 @@
+import { test, expect } from '@playwright/test';
+
+test('quick status keeps other search controls and resets the page',async ({page})=>{
+ await page.goto('/patent-record-ux?field=title&q=포장&country=KR&sort=title&page=3');
+ const filter=page.getByRole('navigation',{name:'법적 상태 빠른 필터'});
+ await expect(filter.getByRole('link',{name:'전체 상태'})).toHaveAttribute('aria-current','true');
+ await filter.getByRole('link',{name:'출원 중'}).click();
+ await expect(page).toHaveURL(url=>url.searchParams.get('status')==='pending');
+ const params=new URL(page.url()).searchParams;
+ expect([...params.entries()]).toEqual([['field','title'],['q','포장'],['country','KR'],['status','pending'],['sort','title']]);
+ await expect(filter.getByRole('link',{name:'출원 중'})).toHaveAttribute('aria-current','true');
+ await expect(page.getByRole('table').getByRole('row')).toHaveCount(2);
+ await filter.getByRole('link',{name:'전체 상태'}).click();
+ await expect(page).toHaveURL(url=>!url.searchParams.has('status'));
+ await expect(page.getByRole('table').getByRole('row')).toHaveCount(3);
+});
+
+test('density is restored after reload but belongs to the current list scope',async ({page})=>{
+ await page.goto('/patent-record-ux');
+ const density=page.getByRole('checkbox',{name:'간결한 목록 보기'});
+ await expect(density).not.toBeChecked();
+ await density.check();
+ await page.reload();
+ await expect(density).toBeChecked();
+ await page.getByRole('link',{name:'다른 계정의 목록'}).click();
+ await expect(page).toHaveURL(/scope=other/);
+ await expect(density).not.toBeChecked();
+ await page.goto('/patent-record-ux');
+ await expect(density).toBeChecked();
+ await density.uncheck();
+ await page.reload();
+ await expect(density).not.toBeChecked();
+});
+
+test('record copy uses a clean protected link and a bounded summary',async ({page})=>{
+ await page.addInitScript(()=>{
+  Object.defineProperty(navigator,'clipboard',{value:{writeText:(text:string)=>{
+   document.body.dataset.copied=text;
+   return Promise.resolve();
+  }}});
+ });
+ await page.goto('/patent-record-ux?view=detail&return_list=private-search');
+ await page.getByRole('button',{name:'특허 링크 복사'}).click();
+ await expect(page.getByText('특허 링크를 복사했습니다.')).toBeVisible();
+ await expect(page.locator('body')).toHaveAttribute('data-copied',/\/patents\/22222222-2222-4222-8222-222222222222$/);
+ await page.getByRole('button',{name:'특허 서지정보 복사'}).click();
+ await expect(page.getByText('특허 서지정보를 복사했습니다.')).toBeVisible();
+ const value=await page.locator('body').getAttribute('data-copied');
+ expect(value).toContain('발명의 명칭: 포장재 내구성 향상 기술');
+ expect(value).toContain('출원번호: 10-2026-0000042');
+ expect(value).not.toMatch(/공개번호|예시 회사|private-search/);
+ await expect(page.getByRole('link',{name:'같은 패밀리 특허 보기'})).toHaveAttribute('href',/\/patents\?family=33333333-3333-4333-8333-333333333333#/);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await page.goto('/patent-record-ux?view=detail&withoutFamily=1');
+ await expect(page.getByRole('link',{name:'같은 패밀리 특허 보기'})).toHaveCount(0);
+});
+
+test('clipboard permission failure offers selectable text',async ({page})=>{
+ await page.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:()=>Promise.reject(Error('denied'))}}));
+ await page.goto('/patent-record-ux?view=detail');
+ await page.getByRole('button',{name:'특허 링크 복사'}).click();
+ await expect(page.getByRole('textbox',{name:'특허 링크 직접 복사'})).toHaveValue(/\/patents\/22222222-2222-4222-8222-222222222222$/);
+ await page.getByRole('button',{name:'특허 서지정보 복사'}).click();
+ await expect(page.getByRole('textbox',{name:'특허 서지정보 직접 복사'})).toHaveValue(/출원번호: 10-2026-0000042/);
+});

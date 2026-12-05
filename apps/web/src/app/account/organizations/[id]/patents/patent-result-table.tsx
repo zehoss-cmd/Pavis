@@ -1,12 +1,13 @@
 import Link from '@/components/navigation-link';
 import { CopyPatentNumber } from '@/components/copy-patent-number';
 import { statusLabels,type Asset } from './form-data';
+import { PatentListDensity } from './list-density';
 
 type PatentRow=Pick<Asset,'id'|'title'|'jurisdiction'|'application_number'|'legal_status'>;
 
-export function PatentResultTable({assets,href}:{assets:PatentRow[];href:(id:string)=>string}) {
+export function PatentResultTable({assets,href,densityKey}:{assets:PatentRow[];href:(id:string)=>string;densityKey:string}) {
  return <div className="patent-result-list record-list">
-  <div className="record-list-toolbar"><label><input type="checkbox"/> 간결한 목록 보기</label></div>
+  <div className="record-list-toolbar"><PatentListDensity key={densityKey} storageKey={densityKey}/></div>
   <table className="record-list-table" aria-label="특허 검색 결과" role="table">
    <thead role="rowgroup"><tr role="row">
     <th scope="col" role="columnheader">발명의 명칭</th><th scope="col" role="columnheader">관할</th>

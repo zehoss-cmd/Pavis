@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { WorkspacePageHeader } from '@/components/workspace-page-header';
 import { PatentStatus } from '../patent-result-table';
 import { PatentAssetSummary } from './asset-summary';
+import { PatentRecordUtilities } from './record-utilities';
 import { PatentRecordTabs } from './record-tabs';
 import { patentLegalPath } from '@/domain/patents/legal-path';
 import { statusLabels } from '../form-data';
@@ -93,6 +94,7 @@ export default async function PatentDetail({params,searchParams}:{params:Promise
           <div><dt>권리자</dt><dd>{item.rights_holder || '미입력'}</dd></div>
         </dl>
       </WorkspacePageHeader>
+      <PatentRecordUtilities key={item.id} org={id} item={item} familyId={currentFamily?.id}/>
     </section>
     <section className="ipf-card ipf-path" aria-labelledby="patent-path-title">
       <div className="ipf-path-heading"><h2 id="patent-path-title">법적 절차</h2><span>레코드 기준 · 권리 상태 {statusLabels[item.legal_status] || '미확인'}</span></div>
