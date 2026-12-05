@@ -65,6 +65,12 @@ export async function saveAsset(_previous:AssetFormState,form:FormData):Promise<
   if(result.error || !result.data) return {error:result.error?.code==='23505' ? 'duplicate' : result.status===0 ? 'network' : 'save'};
   const context=detailReturnContext(form);
   context.set('saved','1');
+  if (!asset && read(form,'save_intent')==='next') {
+    const next=new URLSearchParams({registered:result.data.id});
+    const returnList=context.get('return_list');
+    if(returnList) next.set('return_list',returnList);
+    redirect(`${root(org)}/register?${next}`);
+  }
   redirect(`${root(org)}/${result.data.id}?${context}`);
 }
 function detailReturnContext(form:FormData) {

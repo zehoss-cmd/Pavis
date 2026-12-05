@@ -403,3 +403,19 @@
  .workspace .record-list:has(.record-list-toolbar input:checked) .record-list-table tbody tr{padding-block:.28rem;gap:.1rem .55rem}
  .workspace .record-list:has(.record-list-toolbar input:checked) .record-mobile-label{display:inline;margin-right:.2rem}
 }
+
+/* Patent registration shortcuts retain the same touch targets as the main form. */
+.workspace .patent-registration .reg-field{display:grid;gap:6px;align-content:start;min-width:0}
+.workspace .patent-registration .reg-quick-jurisdictions{display:flex;flex-wrap:wrap;gap:5px}
+.workspace .workspace-content .patent-registration .auth-card :is(.reg-quick-jurisdictions button,button.reg-secondary){margin:0;border:1px solid #a8bfd9;background:#fff;color:#184b77;min-height:42px;border-radius:5px;font-weight:650}
+.workspace .patent-registration .reg-quick-jurisdictions button{padding:5px 9px;font-size:13px}
+.workspace .workspace-content .patent-registration .auth-card .reg-quick-jurisdictions button[aria-pressed=true]{background:#e7f2ff;border-color:#2768a4;color:#154d83}
+.workspace .patent-registration :is(.reg-quick-jurisdictions button,button.reg-secondary):focus-visible{outline:2px solid #216bb2;outline-offset:2px}
+.workspace .patent-registration .reg-number-actions{display:flex;flex-wrap:wrap;gap:6px}
+.workspace .patent-registration .reg-field-hint{margin:0;color:#465d76;font-size:13px}
+.workspace .patent-registration .reg-saved{padding:10px 12px;background:#edf8f1;border:1px solid #bcd9c6;border-radius:6px}
+.workspace .patent-registration .reg-file-drop{border:2px dashed #a4bad3;border-radius:6px;padding:12px;background:#f7faff;overflow-wrap:anywhere;min-width:0}
+.workspace .patent-registration .reg-file-drop[data-drag-active=true]{border-color:#216bb2;background:#eaf4ff}
+.workspace .patent-registration .reg-file-drop p{margin:0 0 8px;color:#405a75}
+.workspace .patent-registration .reg-file-drop p:last-child{margin:8px 0 0;font-size:13px}
+.workspace .patent-registration .reg-file-drop input{min-width:0;max-width:100%;width:100%}

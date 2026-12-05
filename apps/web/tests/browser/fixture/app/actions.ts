@@ -28,7 +28,7 @@ export async function mockPatentSave(_previous:import('../../../../src/app/accou
  if(form.get('application_number')==='DUP') return {error:'duplicate'};
  if(form.get('application_number')==='NETWORK') return {error:'network'};
  if(form.get('application_number')==='AUTH') return {error:'session'};
- return redirect('/?mock_saved=1');
+ return redirect(form.get('save_intent')==='next' ? '/patent-registration?mock_next=1' : '/?mock_saved=1');
 }
 
 /** Simulate qualitative draft failures without a database. */
