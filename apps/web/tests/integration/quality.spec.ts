@@ -51,6 +51,7 @@ test('인증된 테스트 조직의 전체 건수와 현재 페이지 건수를 
   await expect(page).toHaveURL(/saved=1/);
   await page.getByRole('link',{name:'품질 점검으로 돌아가기'}).click();
   await expect(page.getByRole('heading',{name:'보완할 특허 0건'})).toBeVisible({timeout:30_000});
+  await expect(page.getByLabel('조직 전체 점검 요약')).toContainText('점검 대상 251건');
 
   // Exercise the new mobile entry points without a live patent provider.
   await page.goto('/account/organizations/'+org+'/patents?country=US');
@@ -87,6 +88,4 @@ test('인증된 테스트 조직의 전체 건수와 현재 페이지 건수를 
   await expect(page.getByRole('heading',{name:'[TEST] 등록 화면 검증'})).toBeVisible();
   const back=page.getByRole('link',{name:'이전 특허 검색 결과로'});
   await expect(back).toHaveAttribute('href',/country=US/);
-
-  await expect(page.getByLabel('조직 전체 점검 요약')).toContainText('점검 대상 251건');
 });
