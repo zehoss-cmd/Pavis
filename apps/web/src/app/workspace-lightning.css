@@ -177,7 +177,7 @@
   overflow: hidden;
   margin: .8rem 0 1.1rem;
 }
-.workspace .record-list:has(input:checked) { --row-pad: .32rem; }
+.workspace .record-list:has(.record-list-toolbar input[data-patent-density]:checked) { --row-pad: .32rem; }
 .workspace .record-list-toolbar { padding: .65rem .85rem; background: #fff; border-bottom: 1px solid var(--workspace-border); }
 .workspace .workspace-content .auth-card .record-list-toolbar label {
   display: inline-flex;
@@ -400,8 +400,8 @@
 .workspace .patent-registration .reg-provider{margin-top:12px}
 .workspace .patent-registration .reg-provider select{max-width:320px}
 @media(max-width:570px){
- .workspace .record-list:has(.record-list-toolbar input:checked) .record-list-table tbody tr{padding-block:.28rem;gap:.1rem .55rem}
- .workspace .record-list:has(.record-list-toolbar input:checked) .record-mobile-label{display:inline;margin-right:.2rem}
+ .workspace .record-list:has(.record-list-toolbar input[data-patent-density]:checked) .record-list-table tbody tr{padding-block:.28rem;gap:.1rem .55rem}
+ .workspace .record-list:has(.record-list-toolbar input[data-patent-density]:checked) .record-mobile-label{display:inline;margin-right:.2rem}
 }
 
 /* Patent registration shortcuts retain the same touch targets as the main form. */
@@ -453,4 +453,38 @@
 /* An enlarged browser default also reflows the narrow patent search grid. */
 @media (max-width:23em) {
  .workspace .workspace-content .auth-card form.patent-search { grid-template-columns:minmax(0,1fr); }
+}
+
+.workspace .patent-advanced-search{grid-column:1/-1;min-width:0;border:1px solid var(--workspace-border);border-radius:6px;padding:.5rem .65rem;background:var(--ui-tint)}
+.workspace .patent-advanced-search summary{cursor:pointer;color:#214f76;font-size:.86rem;overflow-wrap:anywhere}
+.workspace .patent-advanced-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));align-items:end;gap:.55rem;padding-top:.65rem}
+.workspace .patent-advanced-fields label,.workspace .patent-advanced-fields input{min-width:0;max-width:100%}
+.workspace .patent-advanced-fields p{grid-column:1/-1;margin:0;font-size:.76rem;color:#445e77}
+.workspace .patent-review-toolbar,.workspace .patent-compare-controls,.workspace .patent-compare-heading{display:flex;align-items:center;flex-wrap:wrap;gap:.3rem .75rem}
+.workspace .patent-review-toolbar label,.workspace .patent-compare-cell label{cursor:pointer;margin:0}
+.workspace .workspace-content .auth-card button.patent-review-button{width:auto;min-height:38px;margin:0;padding:.35rem .65rem;background:white;border:1px solid #9eb9d3;color:#214f76;font-size:.83rem}
+.workspace .workspace-content .auth-card button.patent-review-button[aria-pressed="true"]{background:#e9f2fc;border-color:#4f82b5}
+.workspace .workspace-content .auth-card button.patent-review-button:disabled{opacity:.55;cursor:default}
+.workspace .patent-result-scroll{overflow-x:auto}
+.workspace .record-list-table[data-extra="true"] .record-list-title{width:23%}
+.workspace .record-list-table[data-extra="true"] th{white-space:normal}
+.workspace .patent-compare-controls,.workspace .patent-compare-panel{padding:.65rem .85rem;background:var(--ui-tint);border-bottom:1px solid var(--workspace-border)}
+.workspace .patent-compare-controls p,.workspace .patent-compare-heading h3{margin:0}
+.workspace .patent-compare-heading{justify-content:space-between;margin-bottom:.6rem}
+.workspace .patent-compare-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.55rem}
+.workspace .patent-compare-cards article{min-width:0;padding:.65rem;border:1px solid var(--workspace-border);border-radius:6px;background:#fff}
+.workspace .patent-compare-cards :is(h4,dl,dd){margin:0;overflow-wrap:anywhere}
+.workspace .patent-compare-cards dl{display:grid;gap:.35rem;margin-top:.45rem}
+.workspace .patent-compare-cards dt{font-size:.76rem;color:#445e77}
+.workspace .patent-compare-cards dd{font-size:.84rem}
+.workspace .workspace-content .auth-card .patent-compare-cell label{display:inline-flex;align-items:center;gap:.35rem;font-size:.84rem}
+.workspace .workspace-content .auth-card .patent-compare-cell input{width:1rem;height:1rem;accent-color:var(--workspace-accent)}
+@media(max-width:570px){
+ .workspace .workspace-content .auth-card button.patent-review-button{min-height:44px}
+ .workspace .patent-result-scroll{overflow-x:visible}
+ .workspace .record-list-table[data-extra="true"] .record-list-title{width:auto}
+ .workspace .patent-extra-cell{grid-column:1/-1}
+ .workspace .patent-extra-cell .record-mobile-label{display:inline}
+ .workspace .patent-compare-cell{grid-column:1/-1}
+ .workspace .workspace-content .auth-card .patent-compare-cell label{min-height:44px}
 }

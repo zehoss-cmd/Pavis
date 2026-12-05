@@ -1,7 +1,8 @@
 import { csvHeaders } from '@/lib/patents/import-columns';
 import { createPatentXlsx } from '@/lib/patents/xlsx-template';
 import { patentAccess } from '@/lib/patents/access';
-import { literalSearchPattern, patentIdentifierPattern, pageSize, parsePatentSearch, type SearchParams } from '@/lib/patents/search';
+import { pageSize, parsePatentSearch, type SearchParams } from '@/lib/patents/search';
+import { withPatentFilters, withPatentSort } from '@/lib/patents/search-query';
 import { patentExportLimit } from '@/domain/patents/export-limit';
 import { patentCsv } from '@/domain/patents/patent-csv';
 
@@ -19,16 +20,8 @@ export async function GET(request:Request,{params}:{params:Promise<{id:string}>}
  const currentPage=excel && url.searchParams.get('scope')==='page';
  const offset=currentPage ? (search.page-1)*pageSize : 0;
  const limit=currentPage ? pageSize : patentExportLimit;
- let query=supabase.from('patent_assets').select('title,jurisdiction,application_number,publication_number,registration_number,rights_holder,inventors,priority_date,filing_date,legal_status,source,verified_date',{count:'exact'}).eq('organization_id',id);
- if(search.q) {
-  const pattern=patentIdentifierPattern(search.field,search.q);
-  query=pattern ? query.filter(search.field,'imatch',pattern) : query.ilike(search.field,literalSearchPattern(search.q));
- }
- if(search.country) query=query.eq('jurisdiction',search.country);
- if(search.status) query=query.eq('legal_status',search.status);
- if(search.family) query=query.eq('family_id',search.family);
- if(search.sort==='title') query=query.order('title',{ascending:true}).order('id',{ascending:true});
- else query=query.order('created_at',{ascending:search.sort==='oldest'}).order('id',{ascending:search.sort==='oldest'});
+ const scoped=supabase.from('patent_assets').select('title,jurisdiction,application_number,publication_number,registration_number,rights_holder,inventors,priority_date,filing_date,legal_status,source,verified_date',{count:'exact'}).eq('organization_id',id);
+ const query=withPatentSort(withPatentFilters(scoped,search),search.sort);
  const {data,error,count}=await query.range(offset,offset+limit-1);
  if(error||count===null||!data) return new Response('특허 목록을 불러오지 못했습니다.',{status:500,headers});
  if(!currentPage && count>patentExportLimit) return new Response('검색 조건을 좁혀 주세요.',{status:413,headers});

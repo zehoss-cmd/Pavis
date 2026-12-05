@@ -22,7 +22,7 @@ export function PatentListDensity({storageKey}:{storageKey:string}) {
   catch{return false;}
  },[storageKey]);
  const saved=useSyncExternalStore(subscribe,read,defaultDensity);
- return <label><input type="checkbox" checked={temporary??saved} onChange={event=>{
+ return <label><input type="checkbox" data-patent-density="" checked={temporary??saved} onChange={event=>{
   const compact=event.currentTarget.checked;
   try{
    if(compact)window.localStorage.setItem(storageKey,'compact');

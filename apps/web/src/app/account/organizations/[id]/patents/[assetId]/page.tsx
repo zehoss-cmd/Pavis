@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { WorkspacePageHeader } from '@/components/workspace-page-header';
-import { PatentStatus } from '../patent-result-table';
+import { PatentStatus } from '../patent-status';
 import { PatentAssetSummary } from './asset-summary';
 import { PatentRecordUtilities } from './record-utilities';
 import { PatentRecordTabs } from './record-tabs';
