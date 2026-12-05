@@ -77,7 +77,7 @@ function detailReturnContext(form:FormData) {
   const params=new URLSearchParams(read(form,'return_context'));
   const context=new URLSearchParams(savedFamilyContext({from_family:params.get('from_family'),family_q:params.get('family_q'),family_page:params.get('family_page'),return_family:params.get('return_family')}));
   const listQuery=patentListReturnQuery(params.get('return_list'));
-  if(listQuery)context.set('return_list',listQuery);
+  if(params.has('return_list') && (params.get('return_list')?.length??0)<=4096)context.set('return_list',listQuery);
   if(params.has('return_quality'))context.set('return_quality',qualityReturnQuery(params.get('return_quality')));
   return context;
 }

@@ -63,9 +63,14 @@ export function patentPageQuery(search: ReturnType<typeof parsePatentSearch>, pa
   return query ? `?${query}` : '?';
 }
 
+/** The empty string is an explicit unfiltered list visit; a missing value is a direct record visit. */
+export function patentListReviewSearch(value:unknown) {
+  if(typeof value!=='string'||value.length>4096)return null;
+  return parsePatentSearch(Object.fromEntries(new URLSearchParams(value)));
+}
+
 /** Rebuild a local list query from allowlisted search fields, never from a URL. */
 export function patentListReturnQuery(value:unknown):string {
-  if(typeof value!=='string'||value.length>4096)return '';
-  const search=parsePatentSearch(Object.fromEntries(new URLSearchParams(value)));
-  return patentPageQuery(search,search.page).slice(1);
+  const search=patentListReviewSearch(value);
+  return search ? patentPageQuery(search,search.page).slice(1) : '';
 }

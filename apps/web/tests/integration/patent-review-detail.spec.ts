@@ -1,0 +1,58 @@
+import {randomUUID} from 'node:crypto';
+import {test,expect} from '@playwright/test';
+import {createClient} from '@supabase/supabase-js';
+
+test('review follows the authorized patent order across pages and filters the legal history on the server',async ({page})=>{
+ const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+ if(url!=='http://127.0.0.1:54321'||!key)throw new Error('Requires the disposable local Supabase stack');
+ const client=createClient(url,key);
+ const email='review-detail-'+randomUUID()+'@example.com',password='Qa9'+randomUUID();
+ const signup=await client.auth.signUp({email,password});if(signup.error)throw signup.error;
+ const {data:org,error}=await client.rpc('create_organization',{org_name:'Detail workflow test'});if(error)throw error;
+ const names=Array.from({length:27},(_,i)=>'[FLOW] Patent '+String(i+1).padStart(2,'0'));
+ const {data:assets,error:seedError}=await client.from('patent_assets').insert([...names.map(title=>({title,organization_id:org,jurisdiction:'KR'})),
+  {title:'[FLOW] Patent 25b - wrong jurisdiction',organization_id:org,jurisdiction:'US'}]).select('id,title');
+ if(seedError)throw seedError;
+ const selected=assets.find(row=>row.title===names[25])!.id;
+ const legalEvents=Array.from({length:26},(_,i)=>({organization_id:org,asset_id:selected,event_date:'2025-01-'+String(i+1).padStart(2,'0'),
+  legal_status:'granted',note:'Granted note '+String(i+1).padStart(2,'0')}));
+ const seeded=await client.from('patent_legal_events').insert([...legalEvents,{organization_id:org,asset_id:selected,event_date:'2025-02-01',legal_status:'pending',note:'Pending note'}]);
+ if(seeded.error)throw seeded.error;
+ await page.goto('/login');
+ await page.getByLabel('Email address').fill(email);
+ await page.getByLabel('Password',{exact:true}).fill(password);
+ await page.getByRole('button',{name:'Sign in'}).click();
+ await expect(page).toHaveURL(/\/account$/,{timeout:60_000});
+ const list='/account/organizations/'+org+'/patents';
+ await page.goto(list+'?country=KR&sort=title');
+ await page.getByRole('table',{name:'특허 검색 결과'}).getByRole('link',{name:names[24],exact:true}).click();
+ const nav=page.getByRole('navigation',{name:'특허 검색 결과 순회'});
+ await expect(nav).toContainText('검색 결과 25번째');
+ await nav.getByRole('link',{name:'다음 특허'}).click();
+ await expect(page.getByRole('heading',{name:names[25],exact:true})).toBeVisible();
+ await expect(nav).toContainText('검색 결과 26번째');
+ const back=page.getByRole('link',{name:'이전 특허 검색 결과로'});
+ await expect(back).toHaveAttribute('href',/country=KR&sort=title&page=2/);
+ await page.getByText(/미입력 항목 바로 보완/).click();
+ await page.getByRole('button',{name:'공개번호 입력'}).click();
+ await expect(page.getByRole('tabpanel',{name:'편집'}).getByRole('textbox',{name:'공개번호'})).toBeFocused();
+ await page.getByRole('tab',{name:'상세'}).click();
+ await page.getByRole('link',{name:'법적 이벤트 보기',exact:true}).click();
+ await page.getByRole('combobox',{name:'이력의 당시 상태'}).selectOption('granted');
+ await page.getByRole('button',{name:'이력 필터 적용'}).click();
+ await expect(page).toHaveURL(/event_status=granted/);
+ await expect(page.getByText('Pending note',{exact:true})).toHaveCount(0);
+ await expect(page.getByText('Granted note 26',{exact:true})).toBeVisible();
+ await page.getByRole('navigation',{name:'법적 상태 이력 페이지'}).getByRole('link',{name:'다음'}).click();
+ await expect(page).toHaveURL(/event_status=granted&page=2/);
+ await expect(page.getByText('Granted note 01',{exact:true})).toBeVisible();
+ await page.getByText('이력 수정',{exact:true}).click();
+ await page.getByRole('textbox',{name:/메모/}).first().fill('Updated note');
+ await page.getByRole('button',{name:'변경 저장'}).click();
+ await expect(page).toHaveURL(/updated=1&event_status=granted&page=2/);
+ await expect(page.getByText('Updated note',{exact:true})).toBeVisible();
+ await page.getByRole('link',{name:'이력 필터 해제'}).click();
+ await expect(page.getByText('Pending note',{exact:true})).toBeVisible();
+ await page.goto(list+'/'+selected);
+ await expect(nav).toHaveCount(0);
+});
