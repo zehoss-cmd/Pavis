@@ -78,3 +78,15 @@ test('patent search uses picklists and keeps a selected legacy jurisdiction',asy
  await expect(jurisdiction).toHaveValue('EP');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 });
+
+test('patent search fields stay compact while action buttons keep their padding',async ({page})=>{
+ await page.goto('/patent-record-ux');
+ const search=page.locator('form.patent-search');
+ const expectedHeight=(page.viewportSize()?.width??0)<=760?40:36;
+ for(const field of [search.getByRole('searchbox'),search.getByRole('combobox',{name:'관할',exact:true}),page.getByRole('combobox',{name:'법적 상태 빠른 필터'})]){
+  await expect(field).toHaveCSS('font-size','14px');
+  await expect(field).toHaveCSS('padding-top','5px');
+  expect((await field.boundingBox())?.height).toBe(expectedHeight);
+ }
+ await expect(search.getByRole('button',{name:'검색',exact:true})).toHaveCSS('padding-top','12px');
+});

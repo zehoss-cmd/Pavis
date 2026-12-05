@@ -58,3 +58,17 @@ test('dropping a CSV never registers until preview and confirmation', async ({pa
  await page.getByRole('button',{name:'확인 후 등록'}).click();
  await expect(page.getByRole('heading',{name:'등록 완료'})).toBeVisible();
 });
+
+test('single-line registration inputs and picklists stay compact without shrinking text',async ({page})=>{
+ await page.goto('/patent-registration');
+ const title=page.getByRole('textbox',{name:'발명의 명칭',exact:true});
+ const jurisdiction=page.getByRole('combobox',{name:'관할 국가 코드'});
+ const expectedHeight=(page.viewportSize()?.width??0)<=760?40:36;
+ for(const field of [title,jurisdiction]){
+  await expect(field).toHaveCSS('font-size','14px');
+  await expect(field).toHaveCSS('padding-top','5px');
+  expect((await field.boundingBox())?.height).toBe(expectedHeight);
+ }
+ await jurisdiction.selectOption('KR');
+ await expect(jurisdiction).toHaveValue('KR');
+});

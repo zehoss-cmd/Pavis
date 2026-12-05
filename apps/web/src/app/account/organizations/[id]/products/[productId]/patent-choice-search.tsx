@@ -11,7 +11,7 @@ export function PatentChoiceSearch({field,query,linkedPage,returnSearch=''}:{fie
  const resetParams=new URLSearchParams(returnSearch);
  if(linkedPage>1)resetParams.set('linked_page',String(linkedPage));
  const existingJurisdiction=field==='jurisdiction' && /^[A-Z]{2}$/i.test(query) ? query.toUpperCase() : '';
- return <form className="portfolio-asset-search" onSubmit={event=>{
+ return <form className="portfolio-asset-search patent-choice-search" onSubmit={event=>{
   event.preventDefault();
   const values=new FormData(event.currentTarget),params=new URLSearchParams(returnSearch),q=String(values.get('asset_query')||'').trim();
   if(q){params.set('asset_query',q);params.set('asset_field',String(values.get('asset_field')||'title'));}

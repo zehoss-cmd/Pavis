@@ -436,3 +436,15 @@
 
 .workspace .workspace-content .auth-card .patent-search .search-actions{grid-column:1/-1}
 .workspace .patent-search .search-actions :is(button,a){white-space:nowrap}
+
+/* Compact patent fields without changing type size, textarea space or action buttons. */
+.workspace .workspace-content :is(.patent-registration .auth-card,.auth-card .patent-search,.auth-card .patent-quick-status,.auth-card .patent-choice-search,.ipf-tab-panel .patent-form)
+ :is(input:not([type]),input[type="text"],input[type="search"],input[type="date"],select) {
+ min-height:36px;
+ padding-block:5px;
+ line-height:1.35;
+}
+@media (max-width:760px) {
+ .workspace .workspace-content :is(.patent-registration .auth-card,.auth-card .patent-search,.auth-card .patent-quick-status,.auth-card .patent-choice-search,.ipf-tab-panel .patent-form)
+  :is(input:not([type]),input[type="text"],input[type="search"],input[type="date"],select) { min-height:40px; }
+}
