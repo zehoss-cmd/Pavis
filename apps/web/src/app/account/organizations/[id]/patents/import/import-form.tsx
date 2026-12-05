@@ -1,5 +1,5 @@
 'use client';
-import { useActionState, useEffect, useId, useRef, useState } from 'react';
+import { useActionState, useEffect, useId, useRef, useState, type DragEvent } from 'react';
 import { UnsavedChangesStatus } from '@/components/unsaved-changes-status';
 import { maxPatentImportKilobytes, patentImportFileError } from '@/lib/patents/import-file';
 import Link from '@/components/navigation-link';
@@ -17,6 +17,8 @@ export function ImportFormView({org,handleAction,listHref}:{org:string;handleAct
  const completionHeading=useRef<HTMLHeadingElement>(null);
  const [resetMessage,setResetMessage]=useState('');
  const [readyFile,setReadyFile]=useState(false);
+ const [dragActive,setDragActive]=useState(false);
+ const [dropError,setDropError]=useState('');
  const fileInput=useRef<HTMLInputElement>(null);
  const fileErrorId=useId();
  const [fileError,setFileError]=useState<string|null>(null);
@@ -39,6 +41,7 @@ export function ImportFormView({org,handleAction,listHref}:{org:string;handleAct
  const hasUnfinishedImport=!registered && (Boolean(fileName) || hasCurrentReview || pending);
  function changeFile(file?:File) {
   setResetMessage('');
+  setDropError('');
   setReadyFile(Boolean(file));
   setSelectedFile(file ? {name:file.name,size:file.size} : null);
   setFileError(file ? patentImportFileError(file) : null);
@@ -51,8 +54,41 @@ export function ImportFormView({org,handleAction,listHref}:{org:string;handleAct
   fileInput.current?.focus();
  }
  const chooseFile=()=>fileInput.current?.click();
- return <><form action={action} onSubmit={()=>{setOperation('preview');setReadyFile(false);}}><input type="hidden" name="organization" value={org}/><input type="hidden" name="operation" value="preview"/><input type="hidden" name="review_version" value={fileVersion}/><label>CSV 또는 XLSX 파일<input ref={fileInput} name="file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required disabled={pending} aria-invalid={Boolean(fileError)} aria-describedby={fileError ? `${fileErrorId} ${fileErrorId}-help` : `${fileErrorId}-help`} onChange={event=>changeFile(event.currentTarget.files?.[0])}/></label><button type="submit" disabled={pending || !readyFile || Boolean(fileError)}>{pending&&operation==='preview'?'파일 검토 중...':'파일 검토'}</button></form>
- <p id={`${fileErrorId}-help`}>CSV 또는 Excel(.xlsx) 파일 · 최대 {maxPatentImportKilobytes}KB</p>
+ function dropFile(event:DragEvent<HTMLDivElement>) {
+  event.preventDefault();
+  setDragActive(false);
+  if(pending || !fileInput.current) return;
+  const files=event.dataTransfer.files;
+  if(!files.length) return;
+  if(files.length!==1) {
+   setDropError('파일은 한 번에 하나만 놓아 주세요.');
+   return;
+  }
+  try {
+   fileInput.current.files=files;
+   changeFile(fileInput.current.files?.[0]);
+  } catch {
+   setDropError('이 브라우저에서는 파일을 끌어 놓을 수 없습니다. 파일 선택 버튼을 이용해 주세요.');
+  }
+ }
+ return <><form action={action} onSubmit={()=>{setOperation('preview');setReadyFile(false);setDropError('');}}>
+  <input type="hidden" name="organization" value={org}/><input type="hidden" name="operation" value="preview"/><input type="hidden" name="review_version" value={fileVersion}/>
+  <div className="reg-file-drop" data-drag-active={dragActive}
+   onDragOver={event=>{
+    if(!event.dataTransfer.types.includes('Files')) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect=pending?'none':'copy';
+    if(!pending) setDragActive(true);
+   }} onDragLeave={event=>{
+    if(!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setDragActive(false);
+   }} onDrop={dropFile}>
+   <p>이곳에 파일을 끌어 놓거나 아래에서 선택하세요.</p>
+   <label>CSV 또는 XLSX 파일<input ref={fileInput} name="file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required disabled={pending} aria-invalid={Boolean(fileError)} aria-describedby={fileError ? `${fileErrorId} ${fileErrorId}-help` : `${fileErrorId}-help`} onChange={event=>changeFile(event.currentTarget.files?.[0])}/></label>
+   <p id={`${fileErrorId}-help`}>CSV 또는 Excel(.xlsx) 파일 · 최대 {maxPatentImportKilobytes}KB</p>
+  </div>
+  <button type="submit" disabled={pending || !readyFile || Boolean(fileError)}>{pending&&operation==='preview'?'파일 검토 중...':'파일 검토'}</button>
+ </form>
+ {dropError && <p className="form-message" role="alert">{dropError}</p>}
  {resetMessage && <p role="status">{resetMessage}</p>}
  {readyFile && !fileError && !pending && <p role="status">검토할 파일이 준비되었습니다.</p>}
  {fileError && <p className="form-message" id={fileErrorId} role="alert">{fileError}</p>}

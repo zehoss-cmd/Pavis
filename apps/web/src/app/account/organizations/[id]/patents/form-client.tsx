@@ -5,7 +5,11 @@ import { SubmitButton } from '@/components/submit-button';
 import Link from '@/components/navigation-link';
 import { saveAsset, checkApplicationNumber } from './actions';
 import type { PatentLookup } from '@/lib/patent-providers/types';
+import { suggestedKoreanApplicationNumber } from '@/lib/patents/registration-input';
 import { statusLabels, type Asset, type Family, type AssetFormState } from './form-data';
+const quickJurisdictions = [
+ ['KR','한국'], ['US','미국'], ['EP','유럽'], ['WO','PCT'], ['JP','일본'], ['CN','중국'],
+] as const;
 export function AssetFormClient({org,families,asset,initial,returnContext,compactRegistration=false,cancelHref,action=saveAsset}:{org:string;families:Family[];asset?:Asset;initial?:PatentLookup;returnContext?:string;compactRegistration?:boolean;cancelHref?:string;action?:typeof saveAsset}) {
  const [state,formAction,pending]=useActionState(action,{error:null} as AssetFormState);
  const [baseline]=useState(()=>({
@@ -15,6 +19,13 @@ export function AssetFormClient({org,families,asset,initial,returnContext,compac
   legal_status:asset?.legal_status || 'unknown',verified_date:asset?.verified_date || '',source:asset?.source || initial?.source || '',
  }));
  const [values,setValues]=useState(baseline);
+ const [familyQuery,setFamilyQuery]=useState('');
+ const [formattedNotice,setFormattedNotice]=useState(false);
+ const familyHintId=useId();
+ const familyKeyword=familyQuery.normalize('NFKC').trim().toLowerCase();
+ const matchingFamilies=families.filter(family=>family.name.normalize('NFKC').toLowerCase().includes(familyKeyword));
+ const visibleFamilies=matchingFamilies.some(family=>family.id===values.family) ? matchingFamilies :
+  [...families.filter(family=>family.id===values.family),...matchingFamilies];
  const hasEdits=Object.entries(baseline).some(([key,value])=>values[key as keyof typeof values]!==value);
  // Lookup results are a draft until the first save.
  const shouldWarn=!pending && (hasEdits || Boolean(!asset && initial));
@@ -23,6 +34,7 @@ export function AssetFormClient({org,families,asset,initial,returnContext,compac
  const [check,setCheck]=useState<{key:string; result:Awaited<ReturnType<typeof checkApplicationNumber>>}>();
  const country=values.jurisdiction.trim().toUpperCase();
  const number=values.application_number.trim();
+ const suggestedNumber=compactRegistration ? suggestedKoreanApplicationNumber(country,values.application_number) : null;
  const checkKey=JSON.stringify([country,number]);
  const result=check?.key===checkKey?check.result:undefined;
  function checkNumber() {
@@ -35,7 +47,7 @@ export function AssetFormClient({org,families,asset,initial,returnContext,compac
    }
   });
  }
- const change=(event:ChangeEvent<HTMLInputElement|HTMLSelectElement>)=>{const {name,value}=event.currentTarget;setValues(current=>({...current,[name]:value}));};
+ const change=(event:ChangeEvent<HTMLInputElement|HTMLSelectElement>)=>{const {name,value}=event.currentTarget;if(name==='application_number'||name==='jurisdiction')setFormattedNotice(false);setValues(current=>({...current,[name]:value}));};
  const messages={invalid:'입력 내용을 확인해 주세요. 작성한 내용은 유지됩니다.',duplicate:'같은 국가에 동일한 출원번호가 이미 등록되어 있습니다. 작성한 내용을 수정해 주세요.',save:'저장하지 못했습니다. 입력 내용과 권한을 확인해 주세요.',network:'연결 오류가 발생했습니다. 특허 목록에서 저장 여부를 확인한 뒤 다시 시도해 주세요.',session:'로그인 상태를 확인할 수 없습니다. 다른 탭에서 로그인 상태를 확인한 뒤 다시 시도해 주세요.'};
  // React may reset form controls after an action returns an error; keep the entered values.
  const application=<div>
@@ -44,6 +56,10 @@ export function AssetFormClient({org,families,asset,initial,returnContext,compac
       ? '한국 특허 출원번호는 일반적으로 13자리입니다. 예: 1020050050026'
       : '해당 관할의 출원번호를 입력하세요. 공개번호와 등록번호는 별도 항목입니다.'}
      {compactRegistration && (!number || !/^[A-Z]{2}$/.test(country)) && ' 국가 코드와 출원번호를 모두 입력하면 중복 확인을 사용할 수 있습니다.'}</p>
+    {suggestedNumber && <button className="reg-secondary" type="button" onClick={()=>{
+     setValues(current=>({...current,application_number:suggestedNumber}));setFormattedNotice(true);
+    }}>숫자만 남기기: {suggestedNumber}</button>}
+    {formattedNotice && country==='KR' && <p role="status">출원번호를 숫자 13자리로 정리했습니다.</p>}
     <button type="button" onClick={checkNumber} disabled={checking || !number || !/^[A-Z]{2}$/.test(country)}>
      {checking?'확인 중…':'중복 확인'}
     </button>
@@ -71,8 +87,21 @@ export function AssetFormClient({org,families,asset,initial,returnContext,compac
   <input type="hidden" name="organization" value={org}/>{returnContext && <input type="hidden" name="return_context" value={returnContext}/>}{asset && <input type="hidden" name="asset" value={asset.id}/>}
   <fieldset className="valuation-fieldset" disabled={pending}><legend>특허 기본 정보</legend><div className="dcf-field-grid">
    <label className="dcf-field-wide">발명의 명칭<input name="title" maxLength={300} value={values.title} onChange={change} required/></label>
-   <label>관할 국가 코드<input name="jurisdiction" maxLength={2} minLength={2} pattern="[A-Za-z]{2}" placeholder="예: KR, US" value={values.jurisdiction} onChange={change} required/></label>
-   <label>특허 패밀리<select name="family" value={values.family} onChange={change}><option value="">연결하지 않음</option>{families.map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
+   <div className="reg-field">
+    <label>관할 국가 코드<input name="jurisdiction" maxLength={2} minLength={2} pattern="[A-Za-z]{2}" placeholder="예: KR, US" value={values.jurisdiction} onChange={change} required/></label>
+    {compactRegistration && <div role="group" aria-label="관할 빠른 선택" className="reg-quick-jurisdictions">
+     {quickJurisdictions.map(([code,label])=><button type="button" key={code} aria-pressed={country===code} onClick={()=>{
+      setValues(current=>({...current,jurisdiction:code}));setFormattedNotice(false);
+     }}>{label} {code}</button>)}
+    </div>}
+   </div>
+   <div className="reg-field">
+    {compactRegistration && families.length>0 && <label>패밀리 이름으로 검색
+     <input type="search" value={familyQuery} onChange={event=>setFamilyQuery(event.target.value)} aria-describedby={familyHintId} placeholder="패밀리명 일부 입력" maxLength={200}/>
+    </label>}
+    <label>특허 패밀리<select name="family" value={values.family} onChange={change}><option value="">연결하지 않음</option>{(compactRegistration?visibleFamilies:families).map(f=><option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
+    {compactRegistration && families.length>0 && <p id={familyHintId} className="reg-field-hint" role="status">{familyKeyword ? (matchingFamilies.length ? `검색 결과 ${matchingFamilies.length}개` : '일치하는 패밀리 없음') : `불러온 패밀리 ${families.length}개`}</p>}
+   </div>
   </div></fieldset>
   <fieldset className="valuation-fieldset" disabled={pending}><legend>{compactRegistration ? "출원번호 (선택)" : "특허 번호와 권리 관계"}</legend><div className="dcf-field-grid">
    {application}
@@ -85,6 +114,7 @@ export function AssetFormClient({org,families,asset,initial,returnContext,compac
   <UnsavedChangesStatus active={shouldWarn}/>
   <div className={compactRegistration ? 'reg-form-actions' : undefined}>
    <SubmitButton>{asset ? '변경 저장' : '특허 등록'}</SubmitButton>
+   {compactRegistration && !asset && <button className="reg-secondary" type="submit" name="save_intent" value="next" disabled={pending}>등록 후 계속 입력</button>}
    {cancelHref && <Link href={cancelHref}>취소</Link>}
   </div>
  </form>;

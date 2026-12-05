@@ -88,4 +88,25 @@ test('인증된 테스트 조직의 전체 건수와 현재 페이지 건수를 
   await expect(page.getByRole('heading',{name:'[TEST] 등록 화면 검증'})).toBeVisible();
   const back=page.getByRole('link',{name:'이전 특허 검색 결과로'});
   await expect(back).toHaveAttribute('href',/country=US/);
+
+  await back.click();
+  await page.getByRole('link',{name:'특허 등록',exact:true}).click();
+  const registrationTitle=page.getByLabel('발명의 명칭');
+  for (const [index,number] of ['KR 10-2026-0000123','KR 10-2026-0000124'].entries()){
+    await registrationTitle.fill(`[TEST] 연속 등록 ${index+1}`);
+    await page.getByRole('button',{name:'한국 KR'}).click();
+    await page.getByLabel('출원번호',{exact:true}).fill(number);
+    await page.getByRole('button',{name:/숫자만 남기기/}).click();
+    await page.getByRole('button',{name:'등록 후 계속 입력'}).click();
+    await expect(page).toHaveURL(/\/patents\/register\?registered=[0-9a-f-]+&return_list=/);
+    await expect(page.getByRole('link',{name:'방금 등록한 특허 보기'})).toBeVisible();
+    await expect(registrationTitle).toHaveValue('');
+    await expect(page.getByLabel('출원번호',{exact:true})).toHaveValue('');
+  }
+  await page.getByRole('link',{name:'방금 등록한 특허 보기'}).click();
+  await expect(page.getByRole('heading',{name:'[TEST] 연속 등록 2'})).toBeVisible();
+  const saved=await client.from('patent_assets').select('title,application_number').eq('organization_id',org).in('application_number',['1020260000123','1020260000124']);
+  expect(saved.error).toBeNull();
+  expect(saved.data).toHaveLength(2);
+
 });
