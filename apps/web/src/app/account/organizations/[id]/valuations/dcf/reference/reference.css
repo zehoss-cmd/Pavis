@@ -11,3 +11,23 @@
 .workspace .reference-valuation summary{cursor:pointer}
 .workspace .reference-valuation ul{padding-inline-start:1.3rem}
 @media(max-width:560px){.workspace .reference-valuation .dcf-field-grid{grid-template-columns:minmax(0,1fr)}}
+.workspace .reference-period-preview{padding:.55rem .65rem;background:#f1f8ff;border-left:3px solid #507faf;color:#294d73;overflow-wrap:anywhere}
+.workspace .reference-result-tools{display:flex;align-items:end;flex-wrap:wrap;gap:.45rem .85rem;margin:.65rem 0}
+.workspace .workspace-content .auth-card .reference-result-tools label{margin:0;min-width:0}
+.workspace .workspace-content .auth-card .reference-result-tools select{display:block;min-height:38px;margin-block-start:.25rem;width:100%;padding-block:3px;font-size:.86rem}
+.workspace .workspace-content .auth-card .reference-result-tools button{width:auto;min-height:40px;margin:0}
+.workspace .reference-valuation .reference-hint{font-size:.8rem;color:#415a75;margin:.35rem 0 .65rem}
+.workspace .reference-chart{margin:.85rem 0;padding:.65rem;border:1px solid #d2dfed;border-radius:6px;background:#fff}
+.workspace .reference-chart figcaption{font-weight:700;color:#294d73}
+.workspace .reference-chart p{margin:.2rem 0 .45rem;font-size:.8rem}
+.workspace .reference-chart ol{list-style:none;padding:0;margin:0;display:grid;gap:.3rem}
+.workspace .reference-chart li{display:grid;grid-template-columns:3em minmax(2rem,1fr) minmax(5rem,auto);align-items:center;gap:.4rem;font-size:.85rem}
+.workspace .reference-chart li strong{text-align:end;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.workspace .reference-chart-track{position:relative;display:block;height:.65rem;background:#edf3f8;border-radius:3px}
+.workspace .reference-chart-track:before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:#819bb4}
+.workspace .reference-chart-track i{display:block;position:absolute;left:50%;top:0;bottom:0;border-radius:3px;background:#27689d}
+.workspace .reference-chart-track i[data-negative=true]{left:auto;right:50%;background:#a84a3d}
+@media(max-width:560px){
+ .workspace .workspace-content .auth-card .reference-result-tools button{min-height:44px}
+ .workspace .reference-chart li{grid-template-columns:3em minmax(2rem,1fr) minmax(4rem,auto)}
+}
