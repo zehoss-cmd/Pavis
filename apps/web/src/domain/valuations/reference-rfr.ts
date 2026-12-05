@@ -4,6 +4,8 @@ const moneyFields=['netSales','annualCost'] as const;
 const rateFields=['growth','lowRoyalty','baseRoyalty','highRoyalty','tax','discount'] as const;
 const currencies=['KRW','USD','EUR','JPY'] as const;
 const DAY=86_400_000;
+export const rfrDiscountSpreads=[0.5,1,2,3,5] as const;
+export type RfrDiscountSpread=(typeof rfrDiscountSpreads)[number];
 type Amount=typeof moneyFields[number];
 type Rate=typeof rateFields[number];
 export type ReferenceRfrInput=Record<Amount|Rate,string>&{
@@ -46,22 +48,72 @@ function decimal(value:string,min:number,max:number) {
  return n>=min && n<=max?n:NaN;
 }
 const iso=(value:number)=>new Date(value).toISOString().slice(0,10);
-type Row={year:number;from:string;until:string;days:number;fullDays:number;netSales:number;royalty:number;cost:number;tax:number;presentValue:number};
-type Result={currency:string;end:string;limiting:string[];effectiveRoyalty:number;rows:Row[];base:number;low:number;high:number;
+export type ReferenceRfrRow={year:number;from:string;until:string;days:number;fullDays:number;netSales:number;royalty:number;cost:number;tax:number;presentValue:number};
+export type ReferenceRfrResult={currency:string;end:string;limiting:string[];effectiveRoyalty:number;rows:ReferenceRfrRow[];base:number;low:number;high:number;
+ spread:RfrDiscountSpread;
  matrix:{discount:number;values:number[]}[];royaltyRates:number[]};
-type Calculation={ok:true;value:Result}|{ok:false;message:string};
-export function referenceRfr(input:ReferenceRfrInput):Calculation {
- const err=(key:keyof typeof messages):Calculation=>({ok:false,message:messages[key]});
- if(!['agreement','adjusted-benchmark'].includes(input.sourceType)||input.evidence.trim().length<10||input.termEvidence.trim().length<10) return err('missingEvidence');
+type TermInput=Pick<ReferenceRfrInput,'valuationDate'|'rightsEnd'|'economicEnd'|'licenseEnd'>;
+type Term={ok:true;start:number;end:number;limiting:string[];years:number;days:number}
+ |{ok:false;reason:'dates'|'tooLong'};
+function term(input:TermInput):Term {
  const start=date(input.valuationDate),rights=date(input.rightsEnd),economic=date(input.economicEnd),license=input.licenseEnd?date(input.licenseEnd):Infinity;
- if(![start,rights,economic].every(Number.isFinite)||Number.isNaN(license)||[rights,economic,license].some(v=>v<=start))return err('dates');
+ if(![start,rights,economic].every(Number.isFinite)||Number.isNaN(license)||[rights,economic,license].some(v=>v<=start))return {ok:false,reason:'dates'};
  const end=Math.min(rights,economic,license);
- if(end>anniversary(start,20))return err('tooLong');
+ if(end>anniversary(start,20))return {ok:false,reason:'tooLong'};
+ const limiting:string[]=[];
+ if(rights===end)limiting.push('권리');
+ if(economic===end)limiting.push('경제적 수명');
+ if(license===end)limiting.push('계약');
+ let years=0;
+ while(years<20 && anniversary(start,years+1)<=end)years++;
+ return {ok:true,start,end,limiting,years,days:(end-anniversary(start,years))/DAY};
+}
+
+export function referenceRfrTerm(input:TermInput) {
+ if(!input.valuationDate||!input.rightsEnd||!input.economicEnd)return null;
+ const data=term(input);
+ return data.ok ? {ok:true as const,end:iso(data.end),years:data.years,days:data.days,limiting:data.limiting}
+   : {ok:false as const,message:messages[data.reason]};
+}
+
+function prepare(input:ReferenceRfrInput) {
+ const horizon=term(input);
  const [sales,cost]=moneyFields.map(key=>decimal(input[key],0,1e12));
  const [growth,low,base,high,tax,discount]=rateFields.map(key=>decimal(input[key],key==='growth'?-100:0,100));
- if(![sales,cost,growth,low,base,high,tax,discount].every(Number.isFinite)||!currencies.some(x=>x===input.currency))return err('assumptions');
- if(low>base||base>high)return err('royaltyOrder');
  const coverage=input.scope==='target' ? 100 : input.scope==='bundle' ? decimal(input.coverage,0,100) : NaN;
+ const checks={
+  term: !horizon.ok ? messages[horizon.reason] : input.termEvidence.trim().length<10 ? '기간 확인 근거를 10자 이상 입력하세요.' : null,
+  royalty: !['agreement','adjusted-benchmark'].includes(input.sourceType)||input.evidence.trim().length<10
+   ? '비교 출처를 선택하고 유사성 및 조정 근거를 10자 이상 입력하세요.'
+   : !Number.isFinite(coverage) ? messages.scope
+   : ![low,base,high].every(Number.isFinite) ? '하한·기준·상한 로열티율을 0~100% 범위에서 입력하세요.'
+   : low>base||base>high ? messages.royaltyOrder : null,
+  finance: ![sales,cost,growth,tax,discount].every(Number.isFinite)||!currencies.some(x=>x===input.currency)
+   ? messages.assumptions : null,
+ };
+ return {horizon,sales,cost,growth,low,base,high,tax,discount,coverage,checks};
+}
+
+export function referenceRfrReadiness(input:ReferenceRfrInput) {
+ const prepared=prepare(input);
+ const {horizon,sales,growth,checks}=prepared;
+ // Use the same forecast limit as the calculation, including partial final periods.
+ if(!checks.finance&&horizon.ok) {
+  const lastYear=horizon.years+(horizon.days>0?1:0);
+  if(sales*Math.pow(1+growth/100,lastYear-1)>1e13)return {...checks,finance:messages.scale};
+ }
+ return checks;
+}
+
+type Calculation={ok:true;value:ReferenceRfrResult}|{ok:false;message:string};
+export function referenceRfr(input:ReferenceRfrInput,spread:RfrDiscountSpread=2):Calculation {
+ const err=(key:keyof typeof messages):Calculation=>({ok:false,message:messages[key]});
+ const {horizon,sales,cost,growth,low,base,high,tax,discount,coverage,checks}=prepare(input);
+ if(!['agreement','adjusted-benchmark'].includes(input.sourceType)||input.evidence.trim().length<10||input.termEvidence.trim().length<10) return err('missingEvidence');
+ if(!horizon.ok)return err(horizon.reason);
+ const {start,end,limiting}=horizon;
+ if(!rfrDiscountSpreads.includes(spread)||checks.finance||![low,base,high].every(Number.isFinite))return err('assumptions');
+ if(low>base||base>high)return err('royaltyOrder');
  if(!Number.isFinite(coverage))return err('scope');
  const periods:{year:number;from:number;until:number;days:number;fullDays:number;netSales:number;factor:number}[]=[];
  for(let year=1;year<=20;year++){
@@ -72,7 +124,7 @@ export function referenceRfr(input:ReferenceRfrInput):Calculation {
   if(!Number.isFinite(annualSales)||annualSales>1e13)return err('scale');
   periods.push({year,from,until,days,fullDays,netSales:annualSales*factor,factor});
  }
- function cashflows(royaltyRate:number,discountRate:number):Row[] {
+ function cashflows(royaltyRate:number,discountRate:number):ReferenceRfrRow[] {
   return periods.map(p=>{
    const royalty=p.netSales*(royaltyRate/100)*(coverage/100), periodCost=cost*p.factor;
    const beforeTax=royalty-periodCost, taxes=Math.max(0,beforeTax)*tax/100;
@@ -80,15 +132,11 @@ export function referenceRfr(input:ReferenceRfrInput):Calculation {
    return {year:p.year,from:iso(p.from),until:iso(p.until),days:p.days,fullDays:p.fullDays,netSales:p.netSales,royalty,cost:periodCost,tax:taxes,presentValue};
   });
  }
- const sum=(rows:Row[])=>rows.reduce((total,row)=>total+row.presentValue,0);
+ const sum=(rows:ReferenceRfrRow[])=>rows.reduce((total,row)=>total+row.presentValue,0);
  const rows=cashflows(base,discount),royaltyRates=[low,base,high];
- const discounts=[...new Set([Math.max(0,discount-2),discount,Math.min(100,discount+2)])];
+ const discounts=[...new Set([Math.max(0,discount-spread),discount,Math.min(100,discount+spread)])];
  const matrix=discounts.map(value=>({discount:value,values:royaltyRates.map(rate=>sum(cashflows(rate,value)))}));
  const values=matrix.flatMap(row=>row.values);
- const limiting:string[]=[];
- if(rights===end)limiting.push('권리');
- if(economic===end)limiting.push('경제적 수명');
- if(license===end)limiting.push('계약');
  return {ok:true,value:{currency:input.currency,end:iso(end),limiting,effectiveRoyalty:base*coverage/100,rows,
-  base:sum(rows),low:Math.min(...values),high:Math.max(...values),matrix,royaltyRates}};
+  base:sum(rows),spread,low:Math.min(...values),high:Math.max(...values),matrix,royaltyRates}};
 }
