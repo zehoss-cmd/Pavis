@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {emptyReferenceRfr,referenceRfr,referenceRfrReadiness,sampleReferenceRfr} from '../src/domain/valuations/reference-rfr.ts';
-import {compareReferenceRfr,referenceRfrBrief,referenceRfrDrivers,referenceRfrReconcile,referenceRfrSnapshot} from '../src/domain/valuations/reference-rfr-decision.ts';
+import {formatRfrAmount,formatRfrAmountDelta,compareReferenceRfr,referenceRfrBrief,referenceRfrDrivers,referenceRfrReconcile,referenceRfrSnapshot} from '../src/domain/valuations/reference-rfr-decision.ts';
 
 const calc=(input=sampleReferenceRfr)=>{
  const result=referenceRfr(input);
@@ -48,6 +48,15 @@ test('one-way drivers match constrained matrix settings and reconcile positive a
 
 test('copy brief labels examples and never includes raw evidence or sales and cost assumptions',()=>{
  const brief=referenceRfrBrief({...sampleReferenceRfr,evidence:'SECRET SECRET',termEvidence:'OTHER SECRET'},calc(),true,'test-model');
- for(const content of ['가상 예시','737,214,255.1 KRW','test-model','공인 감정'])assert.ok(brief.includes(content));
+ for(const content of ['가상 예시','737,214,255 KRW','test-model','공인 감정'])assert.ok(brief.includes(content));
  for(const content of ['SECRET','10,000,000,000','20,000,000'])assert.ok(!brief.includes(content));
+});
+
+test('screen amounts truncate both signs and suppress negative zero without affecting rates',()=>{
+ assert.equal(formatRfrAmount(1234.99),'1,234');
+ assert.equal(formatRfrAmount(-1234.99),'-1,234');
+ assert.equal(formatRfrAmount(-0.99),'0');
+ assert.equal(formatRfrAmountDelta(-0.99),'0');
+ assert.equal(formatRfrAmountDelta(-9.99),'−9');
+ assert.equal(formatRfrAmountDelta(9.99),'+9');
 });

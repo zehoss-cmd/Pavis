@@ -1,7 +1,7 @@
 import {useState} from 'react';
 import {referenceRfrVersion,type ReferenceRfrInput,type ReferenceRfrResult} from '@/domain/valuations/reference-rfr';
 import {
- compareReferenceRfr,formatRfrDelta,formatRfrNumber as fmt,referenceRfrBrief,referenceRfrDrivers,
+ compareReferenceRfr,formatRfrAmount,formatRfrAmountDelta,formatRfrDelta,formatRfrNumber as fmt,referenceRfrBrief,referenceRfrDrivers,
  referenceRfrReconcile,referenceRfrSnapshot,type ReferenceRfrSnapshot,
 } from '@/domain/valuations/reference-rfr-decision';
 
@@ -16,7 +16,7 @@ export function ReferenceDecisionReview({input,value,example,baseline,setBaselin
  const drivers=referenceRfrDrivers(value,current.discount);
  const totals=referenceRfrReconcile(value);
  const brief=referenceRfrBrief(input,value,example,referenceRfrVersion);
- const amount=(n:number)=>fmt(n)+' '+value.currency;
+ const amount=(n:number)=>formatRfrAmount(n)+' '+value.currency;
  return <section className="reference-review" aria-label="결과 검토 도구">
   <div className="reference-review-card">
    <h3>시나리오 A/B 비교</h3>
@@ -25,10 +25,10 @@ export function ReferenceDecisionReview({input,value,example,baseline,setBaselin
     <button type="button" className="ipf-button" onClick={()=>setBaseline(current)}>{baseline?'현재 결과로 A 교체':'현재 결과를 A로 고정'}</button>
     {baseline&&<button type="button" className="ipf-button" onClick={()=>setBaseline(null)}>기준 A 지우기</button>}
    </div>
-   {baseline&&<p role="status">A: {fmt(baseline.base)} {baseline.currency} · {baseline.date}{baseline.example?' · 가상 예시':''}</p>}
+   {baseline&&<p role="status">A: {formatRfrAmount(baseline.base)} {baseline.currency} · {baseline.date}{baseline.example?' · 가상 예시':''}</p>}
    {comparison&&!comparison.ok&&<p role="status">{comparison.message}</p>}
    {baseline&&comparison?.ok&&<>
-    <p className="reference-delta">현재가치 차이(B − A) <strong>{formatRfrDelta(comparison.delta)} {value.currency}</strong>
+    <p className="reference-delta">현재가치 차이(B − A) <strong>{formatRfrAmountDelta(comparison.delta)} {value.currency}</strong>
      {comparison.percent===null?' · 증감률 미표시(A가 0 이하)':(' · '+formatRfrDelta(comparison.percent)+'%')}</p>
     <div className="cashflow-table-wrap" tabIndex={0} role="region" aria-label="시나리오 A/B 비교표">
      <table><caption>가정과 결과</caption><thead><tr><th scope="col">항목</th><th scope="col">고정 A</th><th scope="col">현재 B</th></tr></thead>
@@ -51,7 +51,7 @@ export function ReferenceDecisionReview({input,value,example,baseline,setBaselin
    <p className="reference-hint">두 가정 중 한 번에 하나만 바꾼 경우의 기준 대비 차이입니다. 선택한 변동폭 안에서만 비교하며, 두 값을 합산하지 않습니다.</p>
    <div className="cashflow-table-wrap" tabIndex={0} role="region" aria-label="가정별 민감도 비교">
     <table><caption>변동 범위가 큰 순서 · {value.currency}</caption><thead><tr><th scope="col">변경 가정</th><th scope="col">최소 변화</th><th scope="col">최대 변화</th></tr></thead>
-     <tbody>{drivers.map(row=><tr key={row.key}><th scope="row">{row.label}</th><td>{formatRfrDelta(row.low)}</td><td>{formatRfrDelta(row.high)}</td></tr>)}</tbody>
+     <tbody>{drivers.map(row=><tr key={row.key}><th scope="row">{row.label}</th><td>{formatRfrAmountDelta(row.low)}</td><td>{formatRfrAmountDelta(row.high)}</td></tr>)}</tbody>
     </table>
    </div>
   </div>
@@ -61,7 +61,7 @@ export function ReferenceDecisionReview({input,value,example,baseline,setBaselin
     ['기간 로열티 합계',totals.royalty],['관련 비용 차감',-totals.cost],['세금 차감',-totals.tax],
     ['할인 전 세후 합계',totals.net],['할인으로 인한 변화',totals.discountEffect],['추정 현재가치',totals.presentValue],
    ] as const).map(([label,n])=><div key={label}><dt>{label}</dt><dd>{amount(n)}</dd></div>)}</dl>
-   <p className="reference-hint">할인 전 금액은 연도별 명목 금액을 더한 값입니다. 표시 반올림으로 소수점 합계가 다를 수 있습니다.</p>
+   <p className="reference-hint">할인 전 금액은 연도별 명목 금액을 더한 값입니다. 금액별 소수점 절삭으로 표시된 항목의 합계와 차이가 날 수 있습니다.</p>
   </details>
   <details className="reference-review-card">
    <summary>검토용 텍스트 요약</summary>

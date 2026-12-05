@@ -10,7 +10,7 @@ import { rfrMoneyInUnit, rfrMoneyToBase, rfrMoneyUnits, type RfrMoneyUnit } from
 import { referenceRfrCsv } from '@/domain/valuations/reference-rfr-csv';
 import { ReferenceCashflowChart } from './reference-cashflow-chart';
 import { ReferenceDecisionReview } from './reference-decision-review';
-import type { ReferenceRfrSnapshot } from '@/domain/valuations/reference-rfr-decision';
+import { formatRfrAmount, type ReferenceRfrSnapshot } from '@/domain/valuations/reference-rfr-decision';
 
 const blankMoney={netSales:'',annualCost:''};
 type MoneyDraft={unit:RfrMoneyUnit;money:typeof blankMoney};
@@ -140,8 +140,9 @@ export function ReferenceRfrForm() {
   </form>
   {result?.ok && currentInputs && <section className="reference-results" aria-labelledby="reference-result">
    <h2 id="reference-result">추정 현재가치</h2>
-   <p className="reference-amount" role="status">{fmt(result.value.base)} {result.value.currency}</p>
-   <p>민감도 범위 {fmt(result.value.low)} ~ {fmt(result.value.high)} {result.value.currency} · 적용 기준요율 {fmt(result.value.effectiveRoyalty)}%</p>
+   <p className="reference-hint">금액 표시는 소수점 이하를 버립니다. 계산과 CSV에는 기존 정밀도를 유지합니다.</p>
+   <p className="reference-amount" role="status">{formatRfrAmount(result.value.base)} {result.value.currency}</p>
+   <p>민감도 범위 {formatRfrAmount(result.value.low)} ~ {formatRfrAmount(result.value.high)} {result.value.currency} · 적용 기준요율 {fmt(result.value.effectiveRoyalty)}%</p>
    <p>효익 종료일 {result.value.end} · 제한 요인: {result.value.limiting.join(', ')}</p>
    <div className="reference-result-tools"><label>할인율 민감도 변동폭<select value={spread} onChange={e=>{
     const next=Number(e.currentTarget.value) as RfrDiscountSpread;
@@ -153,13 +154,13 @@ export function ReferenceRfrForm() {
    <ReferenceDecisionReview input={currentInputs} value={result.value} example={example} baseline={baseline} setBaseline={setBaseline}/>
    <div className="cashflow-table-wrap" tabIndex={0} role="region" aria-label="민감도 표">
    <table><caption>로열티율 × 할인율 민감도 · {result.value.currency}</caption><thead><tr><th scope="col">할인율</th>{result.value.royaltyRates.map((rate,i)=><th scope="col" key={i}>{['하한','기준','상한'][i]} {fmt(rate)}%</th>)}</tr></thead>
-    <tbody>{result.value.matrix.map(row=><tr key={row.discount}><th scope="row">{fmt(row.discount)}%</th>{row.values.map((value,i)=><td key={i}>{fmt(value)}</td>)}</tr>)}</tbody>
+    <tbody>{result.value.matrix.map(row=><tr key={row.discount}><th scope="row">{fmt(row.discount)}%</th>{row.values.map((value,i)=><td key={i}>{formatRfrAmount(value)}</td>)}</tr>)}</tbody>
    </table></div>
    <ReferenceCashflowChart rows={result.value.rows} currency={result.value.currency}/>
    <details><summary>연도별 산정 근거</summary><div className="cashflow-table-wrap" tabIndex={0} role="region" aria-label="연도별 계산 표">
     <table><caption>기준 시나리오 · {result.value.currency}</caption><thead><tr>{['연차','기간 · 종료일 미포함','순매출','로열티','비용','세금','현재가치'].map(label=><th key={label} scope="col">{label}</th>)}</tr></thead>
      <tbody>{result.value.rows.map(row=><tr key={row.year}><th scope="row">{row.year}</th><td>{row.from} ~ {row.until} ({row.days}/{row.fullDays}일)</td>
-      {[row.netSales,row.royalty,row.cost,row.tax,row.presentValue].map((n,i)=><td key={i}>{fmt(n)}</td>)}</tr>)}</tbody>
+      {[row.netSales,row.royalty,row.cost,row.tax,row.presentValue].map((n,i)=><td key={i}>{formatRfrAmount(n)}</td>)}</tr>)}</tbody>
     </table></div></details>
   </section>}
   <details className="reference-method"><summary>산식과 공개 출처</summary>
