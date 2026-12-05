@@ -11,6 +11,8 @@ test('manual registration shortcuts are usable without replacing the selected fa
  await page.getByRole('button',{name:'한국 KR'}).click();
  await expect(jurisdiction).toHaveValue('KR');
  await expect(page.getByRole('button',{name:'한국 KR'})).toHaveAttribute('aria-pressed','true');
+ await expect(page.getByRole('button',{name:'미국 US'})).toHaveCSS('background-color','rgb(255, 255, 255)');
+ await expect(page.getByRole('button',{name:'등록 후 계속 입력'})).toHaveCSS('background-color','rgb(255, 255, 255)');
  await search.fill('포장');
  await expect(family.locator('option')).toHaveCount(2);
  await family.selectOption('package');

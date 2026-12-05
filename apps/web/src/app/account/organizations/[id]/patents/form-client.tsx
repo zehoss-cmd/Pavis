@@ -56,13 +56,15 @@ export function AssetFormClient({org,families,asset,initial,returnContext,compac
       ? '한국 특허 출원번호는 일반적으로 13자리입니다. 예: 1020050050026'
       : '해당 관할의 출원번호를 입력하세요. 공개번호와 등록번호는 별도 항목입니다.'}
      {compactRegistration && (!number || !/^[A-Z]{2}$/.test(country)) && ' 국가 코드와 출원번호를 모두 입력하면 중복 확인을 사용할 수 있습니다.'}</p>
+    <div className={compactRegistration ? "reg-number-actions" : undefined}>
     {suggestedNumber && <button className="reg-secondary" type="button" onClick={()=>{
      setValues(current=>({...current,application_number:suggestedNumber}));setFormattedNotice(true);
     }}>숫자만 남기기: {suggestedNumber}</button>}
-    {formattedNotice && country==='KR' && <p role="status">출원번호를 숫자 13자리로 정리했습니다.</p>}
     <button type="button" onClick={checkNumber} disabled={checking || !number || !/^[A-Z]{2}$/.test(country)}>
      {checking?'확인 중…':'중복 확인'}
     </button>
+    </div>
+    {formattedNotice && country==='KR' && <p role="status">출원번호를 숫자 13자리로 정리했습니다.</p>}
     <div role="status">
      {result?.status==='clear' && <p>이 조직에서 같은 관할과 출원번호로 등록된 특허를 찾지 못했습니다.</p>}
      {result?.status==='duplicate' && <p>이미 등록된 특허가 있습니다. <Link href={`/account/organizations/${org}/patents/${result.match.id}`}>{result.match.title}</Link></p>}
