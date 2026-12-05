@@ -115,3 +115,73 @@ test('browser default text scaling enlarges patent fields and reflows the narrow
  expect((await title.boundingBox())?.height).toBeGreaterThanOrEqual(76);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
 });
+
+test('advanced search submits filing range, missing field and filing order with the other filters',async ({page})=>{
+ await page.goto('/patent-record-ux?country=KR&page=2');
+ const form=page.locator('form.patent-search');
+ await expect(form.getByLabel('출원일 시작')).toBeHidden();
+ await form.getByText('상세 조건 · 출원일 및 미입력 항목',{exact:true}).click();
+ await form.getByLabel('출원일 시작').fill('2026-12-01');
+ await form.getByLabel('출원일 종료').fill('2025-01-01');
+ await form.getByRole('combobox',{name:'미입력 항목'}).selectOption('registration_number');
+ await form.getByRole('combobox',{name:'정렬'}).selectOption('filing_newest');
+ await form.getByRole('button',{name:'검색',exact:true}).click();
+ await expect(page).toHaveURL(url=>url.searchParams.get('missing')==='registration_number');
+ expect(new URL(page.url()).searchParams.get('filing_from')).toBe('2026-12-01');
+ await expect(form.getByLabel('출원일 시작')).toHaveValue('2025-01-01');
+ await expect(form.getByLabel('출원일 종료')).toHaveValue('2026-12-01');
+ await page.getByRole('combobox',{name:'법적 상태 빠른 필터'}).selectOption('pending');
+ await expect(page).toHaveURL(url=>{
+  const p=url.searchParams;
+  return p.get('status')==='pending' && p.get('country')==='KR' && p.get('filing_from')==='2025-01-01'
+   && p.get('filing_to')==='2026-12-01' && p.get('missing')==='registration_number' && p.get('sort')==='filing_newest' && !p.has('page');
+ });
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+});
+
+test('bibliographic columns are optional, restore after reload and are scoped by account',async ({page})=>{
+ await page.goto('/patent-record-ux');
+ const extras=page.getByRole('checkbox',{name:'서지 항목 더 보기'});
+ const results=page.getByRole('table',{name:'특허 검색 결과'});
+ await expect(results.getByText(/10-2910001/)).toHaveCount(0);
+ await extras.check();
+ await expect(results.getByText(/10-2910001/)).toBeVisible();
+ await expect(results.getByText(/2024-06-03/)).toBeVisible();
+ await expect(page.getByRole('checkbox',{name:'간결한 목록 보기'})).not.toBeChecked();
+ await page.reload();
+ await expect(extras).toBeChecked();
+ await page.getByRole('link',{name:'다른 계정의 목록'}).click();
+ await expect(extras).not.toBeChecked();
+ await page.goto('/patent-record-ux');
+ await expect(extras).toBeChecked();
+ await extras.uncheck();
+ await expect(results.getByText(/10-2910001/)).toHaveCount(0);
+});
+
+test('compares two or three patents on the current page and does not carry selection into other results',async ({page})=>{
+ await page.goto('/patent-record-ux?review=1');
+ await page.getByRole('button',{name:'특허 비교',exact:true}).click();
+ const choices=page.getByRole('checkbox',{name:/비교 선택/});
+ const show=page.getByRole('button',{name:'선택한 특허 비교'});
+ await expect(choices).toHaveCount(4);
+ await expect(show).toBeDisabled();
+ await choices.nth(0).check();
+ await choices.nth(1).check();
+ await show.click();
+ const panel=page.getByRole('region',{name:'특허 서지정보 비교'});
+ await expect(panel.getByRole('article')).toHaveCount(2);
+ await expect(panel.getByRole('heading',{name:'특허 서지정보 비교'})).toBeFocused();
+ await expect(panel.getByText('10-2910001')).toBeVisible();
+ await expect(panel.getByRole('link',{name:'재활용 포장 밀봉 구조'})).toHaveAttribute('href',/asset=4444/);
+ await choices.nth(2).check();
+ await expect(panel.getByRole('article')).toHaveCount(3);
+ await expect(choices.nth(3)).toBeDisabled();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+ await panel.getByRole('button',{name:'비교 닫기'}).click();
+ await expect(show).toBeFocused();
+ await expect(panel).toBeHidden();
+ await page.getByRole('combobox',{name:'법적 상태 빠른 필터'}).selectOption('pending');
+ await expect(page).toHaveURL(/status=pending/);
+ await expect(page.getByRole('button',{name:'특허 비교',exact:true})).toHaveCount(0);
+ await expect(choices).toHaveCount(0);
+});
