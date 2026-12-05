@@ -54,3 +54,9 @@
 .workspace .reference-bridge dd{margin:0;font-variant-numeric:tabular-nums}
 .workspace .reference-summary-text{width:100%;resize:vertical}
 @media(max-width:730px){.workspace .reference-checklist ul{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){
+ .workspace .reference-review table{table-layout:fixed;font-size:.77rem}
+ .workspace .reference-review :is(th,td){white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.4;padding:.42rem .23rem}
+ .workspace .reference-review thead th:first-child{width:29%}
+ .workspace .reference-review :is(th,td):not(:first-child){text-align:end}
+}

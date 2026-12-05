@@ -94,7 +94,11 @@ test('review checklist, baseline, driver table, calculation bridge and copy oper
  await compute.click();
  await expect(review.getByText(/현재가치 차이\(B − A\).*−[\d,]+/)).toBeVisible();
  await expect(review.getByRole('region',{name:'시나리오 A/B 비교표'})).toContainText('737,214,255.1 KRW');
- await expect(review.getByRole('region',{name:'가정별 민감도 비교'}).getByRole('rowheader')).toHaveCount(2);
+ const drivers=review.getByRole('region',{name:'가정별 민감도 비교'});
+ await expect(drivers.getByRole('rowheader')).toHaveCount(2);
+ for(const region of [review.getByRole('region',{name:'시나리오 A/B 비교표'}),drivers]){
+  expect(await region.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBeTruthy();
+ }
  await review.getByText('현재가치가 나온 경로',{exact:true}).click();
  await expect(review.getByText('할인으로 인한 변화',{exact:true})).toBeVisible();
  await review.getByText('검토용 텍스트 요약',{exact:true}).click();
