@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { WorkspacePageHeader } from '@/components/workspace-page-header';
-import { PatentStatus } from '../patent-result-table';
+import { PatentStatus } from '../patent-status';
 import { PatentAssetSummary } from './asset-summary';
+import { PatentRecordUtilities } from './record-utilities';
 import { PatentRecordTabs } from './record-tabs';
 import { patentLegalPath } from '@/domain/patents/legal-path';
 import { statusLabels } from '../form-data';
@@ -11,7 +12,11 @@ import { ConfirmSubmit } from '@/components/confirm-submit';
 import { deleteAsset } from '../actions';
 import { notFound } from 'next/navigation';
 import { qualityReturnQuery } from '@/domain/patents/quality';
-import { patentListReturnQuery } from '@/lib/patents/search';
+import { patentListReviewSearch, patentPageQuery } from '@/lib/patents/search';
+import { PatentReviewNavigation } from './review-navigation';
+import { patentReviewWindow, patentReviewNeighbors } from '@/lib/patents/review-window';
+import { withPatentFilters, withPatentSort } from '@/lib/patents/search-query';
+import { PatentPrintButton, PatentPrintSheet } from './print-sheet';
 import { patentAccess } from '@/lib/patents/access';
 import { familyReturnQuery, savedFamilyContext } from '@/lib/patents/family-search';
 import { AssetForm,type Asset,type Family } from '../form';
@@ -26,10 +31,16 @@ export default async function PatentDetail({params,searchParams}:{params:Promise
   const item=asset as Asset,flags=await searchParams;
   const familyReturn = familyReturnQuery(flags);
   const returnFamily = typeof flags.return_family === 'string' && uuid.test(flags.return_family) ? flags.return_family : item.family_id;
-  const listQuery=patentListReturnQuery(flags.return_list);
+  const reviewSearch=patentListReviewSearch(flags.return_list);
+  const listQuery=reviewSearch ? patentPageQuery(reviewSearch,reviewSearch.page).slice(1) : '';
+  const reviewWindow=reviewSearch ? patentReviewWindow(reviewSearch.page) : null;
+  const reviewRows=reviewSearch && reviewWindow ? withPatentSort(
+    withPatentFilters(supabase.from('patent_assets').select('id').eq('organization_id',id),reviewSearch),
+    reviewSearch.sort,
+  ).range(reviewWindow.start,reviewWindow.end) : null;
   const listHref=`/account/organizations/${id}/patents${listQuery?`?${listQuery}`:''}${assetListResultsAnchor}`;
   const contextParams=new URLSearchParams(savedFamilyContext({...flags,return_family:returnFamily}));
-  if(listQuery)contextParams.set('return_list',listQuery);
+  if(reviewSearch)contextParams.set('return_list',listQuery);
   const fromQuality=typeof flags.return_quality==='string';
   const qualityQuery=qualityReturnQuery(flags.return_quality);
   if(fromQuality)contextParams.set('return_quality',qualityQuery);
@@ -46,12 +57,14 @@ export default async function PatentDetail({params,searchParams}:{params:Promise
   const familyHref = item.family_id ? `/account/organizations/${id}/patents/families/${item.family_id}` : null;
   const returnFamilyId = familyReturn ? returnFamily : null;
   const {stage,steps} = patentLegalPath(item);
-  const {data:events,error:eventError} = await supabase.from('patent_legal_events')
+  const [{data:events,error:eventError},neighborResult] = await Promise.all([supabase.from('patent_legal_events')
     .select('id,event_date,legal_status').eq('organization_id',id).eq('asset_id',assetId)
-    .order('event_date',{ascending:false}).order('id',{ascending:false}).limit(3);
+    .order('event_date',{ascending:false}).order('id',{ascending:false}).limit(3),reviewRows]);
+  const neighbors=reviewSearch && reviewWindow && neighborResult?.data && !neighborResult.error
+    ? patentReviewNeighbors(neighborResult.data,assetId,reviewSearch.page,reviewWindow.start) : null;
 
   const tabs: {id:string;label:string;content:ReactNode}[] = [
-    {id:'patent-details',label:'상세',content:<PatentAssetSummary item={item} eventsHref={eventsHref}/>},
+    {id:'patent-details',label:'상세',content:<PatentAssetSummary key={item.id} item={item} eventsHref={eventsHref} canEdit={canWrite && !familyMissing}/>},
     {id:'patent-documents',label:'문서',content:<><h2>문서</h2><p>현재 특허 레코드에는 문서 첨부와 미리보기 기능이 연결되어 있지 않습니다.</p></>},
     {id:'patent-family',label:'패밀리',content:<><h2>연결된 특허 패밀리</h2>
       {familyMissing ? <p role="alert">패밀리 목록을 불러오지 못했습니다.</p> :
@@ -76,14 +89,16 @@ export default async function PatentDetail({params,searchParams}:{params:Promise
 
   return <main className="ipf-record">
     <nav className="ipf-breadcrumb" aria-label="이전 화면">
-      <Link href={listHref}>{listQuery ? '이전 특허 검색 결과로' : '특허 목록으로'}</Link>
+      <Link href={listHref}>{reviewSearch ? '이전 특허 검색 결과로' : '특허 목록으로'}</Link>
       {fromQuality && <Link href={`/account/organizations/${id}/patents/quality${qualityQuery?`?${qualityQuery}`:''}`}>품질 점검으로 돌아가기</Link>}
       {returnFamilyId && <Link href={`/account/organizations/${id}/patents/families/${returnFamilyId}${familyReturn}`}>패밀리 검색 결과로 돌아가기</Link>}
     </nav>
+    {reviewSearch && neighbors && <PatentReviewNavigation
+      path={`/account/organizations/${id}/patents`} search={reviewSearch} neighbors={neighbors}/>}
     <section className="ipf-highlight" aria-label="특허 하이라이트">
       <WorkspacePageHeader kind="patent" context={`${organization.name} / 특허`} title={item.title}
         actions={<>{canWrite && !familyMissing && <a className="record-primary" href="#edit-patent">정보 수정</a>}
-          {canWrite && <Link className="ipf-button" href={recordHref + '/marketplace'} prefetch={false}>거래 게시물 관리</Link>}</>}>
+          <PatentPrintButton/>{canWrite && <Link className="ipf-button" href={recordHref + '/marketplace'} prefetch={false}>거래 게시물 관리</Link>}</>}>
         <dl className="ipf-highlight-fields">
           <div><dt>관할</dt><dd>{item.jurisdiction || '미입력'}</dd></div>
           <div><dt>법적 상태</dt><dd><PatentStatus value={item.legal_status}/></dd></div>
@@ -93,6 +108,7 @@ export default async function PatentDetail({params,searchParams}:{params:Promise
           <div><dt>권리자</dt><dd>{item.rights_holder || '미입력'}</dd></div>
         </dl>
       </WorkspacePageHeader>
+      <PatentRecordUtilities key={item.id} org={id} item={item} familyId={currentFamily?.id}/>
     </section>
     <section className="ipf-card ipf-path" aria-labelledby="patent-path-title">
       <div className="ipf-path-heading"><h2 id="patent-path-title">법적 절차</h2><span>레코드 기준 · 권리 상태 {statusLabels[item.legal_status] || '미확인'}</span></div>
@@ -116,5 +132,6 @@ export default async function PatentDetail({params,searchParams}:{params:Promise
         </div></section>
       </aside>
     </div>
+    <PatentPrintSheet item={item}/>
   </main>;
 }

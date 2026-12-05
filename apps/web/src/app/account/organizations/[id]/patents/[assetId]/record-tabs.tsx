@@ -1,6 +1,7 @@
 'use client';
 
-import { useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
+import { isReviewField, patentEditFieldEvent, type ReviewField } from './review-fields';
 
 const subscribe = (notify: () => void) => {
   window.addEventListener('hashchange', notify);
@@ -12,6 +13,10 @@ const subscribe = (notify: () => void) => {
 };
 const getHash = () => window.location.hash.slice(1);
 const serverHash = () => '';
+function selectRecordTab(id:string) {
+  window.history.replaceState(window.history.state, '', '#' + id);
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
+}
 
 type Tab = { id: string; label: string; content: ReactNode };
 
@@ -19,9 +24,27 @@ export function PatentRecordTabs({ tabs, initial = 'patent-details' }: { tabs: T
   const hash = useSyncExternalStore(subscribe, getHash, serverHash);
   const target = hash === 'linked-products' ? 'patent-relations' : hash;
   const active = tabs.some(tab => tab.id === target) ? target : initial;
+  const canEdit=tabs.some(tab=>tab.id==='edit-patent');
+  const [requestedField,setRequestedField]=useState<ReviewField|null>(null);
+  useEffect(()=>{
+    if(!canEdit)return;
+    function onEdit(event:Event){
+      const field=(event as CustomEvent<unknown>).detail;
+      if(!isReviewField(field))return;
+      setRequestedField(field);
+      selectRecordTab('edit-patent');
+    }
+    window.addEventListener(patentEditFieldEvent,onEdit);
+    return ()=>window.removeEventListener(patentEditFieldEvent,onEdit);
+  },[canEdit]);
+  useEffect(()=>{
+    if(active==='edit-patent' && requestedField){
+      document.querySelector<HTMLElement>(`#edit-patent [name="${requestedField}"]`)?.focus();
+    }
+  },[active,requestedField]);
   function select(id: string, focus = false) {
-    window.history.replaceState(window.history.state, '', '#' + id);
-    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    setRequestedField(null);
+    selectRecordTab(id);
     if (focus) document.getElementById(id + '-tab')?.focus();
   }
   function keydown(event: KeyboardEvent, index: number) {

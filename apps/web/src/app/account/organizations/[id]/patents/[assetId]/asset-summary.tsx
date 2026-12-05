@@ -1,27 +1,33 @@
+'use client';
+
+import { useState } from 'react';
 import { CopyPatentNumber } from '@/components/copy-patent-number';
 import Link from '@/components/navigation-link';
 import type { Asset } from '../form-data';
+import { patentEditFieldEvent, reviewFields } from './review-fields';
 
-export function PatentAssetSummary({item,eventsHref}:{item:Asset;eventsHref:string}) {
- const numbers=[
-  {label:'출원번호',value:item.application_number},
-  {label:'공개번호',value:item.publication_number},
-  {label:'등록번호',value:item.registration_number},
- ];
+export function PatentAssetSummary({item,eventsHref,canEdit=false}:{item:Asset;eventsHref:string;canEdit?:boolean}) {
+ const [filledOnly,setFilledOnly]=useState(false);
+ const fields=reviewFields.map(([field,label,copy])=>({field,label,copy,value:item[field]?.trim()??''}));
+ const missing=fields.filter(({value})=>!value);
+ const visible=filledOnly?fields.filter(({value})=>value):fields;
  return <section className="record-detail-section" aria-labelledby="patent-summary">
-  <h2 id="patent-summary">특허 핵심 정보</h2>
-  <dl className="dcf-field-grid">
-   {numbers.map(({label,value})=><div key={label}>
-    <dt>{label}</dt><dd>{value || '미입력'}</dd>
-    {value && <dd><CopyPatentNumber key={value} label={label} value={value} compact/></dd>}
+  <div className="patent-summary-heading">
+   <h2 id="patent-summary">특허 핵심 정보</h2>
+   {missing.length>0 && <label className="patent-filled-toggle"><input type="checkbox" checked={filledOnly} onChange={event=>setFilledOnly(event.currentTarget.checked)}/> 입력된 항목만 보기</label>}
+  </div>
+  {canEdit && missing.length>0 && <details className="patent-fill-missing">
+   <summary>미입력 항목 바로 보완 · {missing.length}개</summary>
+   <p>해당하는 항목만 보완하세요. 모든 항목이 필수인 것은 아닙니다.</p>
+   <div>{missing.map(({field,label})=><button className="ipf-button" type="button" key={field}
+    onClick={()=>window.dispatchEvent(new CustomEvent(patentEditFieldEvent,{detail:field}))}>{label} 입력</button>)}</div>
+  </details>}
+  {visible.length>0 ? <dl className="dcf-field-grid">
+   {visible.map(({field,label,value,copy})=><div key={field}>
+    <dt>{label}</dt><dd>{value || (field==='verified_date'?'미확인':'미입력')}</dd>
+    {value && copy && <dd><CopyPatentNumber key={value} label={label} value={value} compact/></dd>}
    </div>)}
-   <div><dt>권리자</dt><dd>{item.rights_holder || '미입력'}</dd></div>
-   <div><dt>발명자</dt><dd>{item.inventors || '미입력'}</dd></div>
-   <div><dt>우선일</dt><dd>{item.priority_date || '미입력'}</dd></div>
-   <div><dt>출원일</dt><dd>{item.filing_date || '미입력'}</dd></div>
-   <div><dt>정보 출처</dt><dd>{item.source || '미입력'}</dd></div>
-   <div><dt>법적 상태 확인일</dt><dd>{item.verified_date || '미확인'}</dd></div>
-  </dl>
+  </dl> : <p>입력된 세부 항목이 없습니다.</p>}
   <Link className="asset-overview-link" href={eventsHref} prefetch={false}>법적 이벤트 보기</Link>
  </section>;
 }

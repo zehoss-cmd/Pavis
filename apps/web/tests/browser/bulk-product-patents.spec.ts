@@ -59,3 +59,12 @@ test('search reset keeps the linked page and bulk selection can fill the remaini
  await expect(page.getByText('25건 선택',{exact:true})).toBeVisible();
  await expect(page.getByText('현재 페이지 24건 · 0건 더 선택 가능')).toBeVisible();
 });
+
+test('product patent search changes the legal jurisdiction criterion to a picklist',async ({page})=>{
+ await page.goto('/bulk-product-patents');
+ await page.getByRole('combobox',{name:'검색 항목'}).selectOption('jurisdiction');
+ await expect(page.getByRole('searchbox',{name:'검색어'})).toHaveCount(0);
+ await page.getByRole('combobox',{name:'관할',exact:true}).selectOption('VN');
+ await page.getByRole('button',{name:'검색',exact:true}).click();
+ await expect(page).toHaveURL(url=>url.searchParams.get('asset_field')==='jurisdiction' && url.searchParams.get('asset_query')==='VN');
+});

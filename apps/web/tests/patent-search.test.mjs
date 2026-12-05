@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { parsePatentSearch, literalSearchPattern, patentPageQuery } from '../src/lib/patents/search.ts';
 
 test('search rejects unrecognized field, status and pages and normalizes country', () => {
-  assert.deepEqual(parsePatentSearch({field:'organization_id',country:' kr ',status:'all',page:'-3',sort:'wrong'}),{field:'title',q:'',country:'KR',status:'',family:'',page:1,sort:'newest'});
+  assert.deepEqual(parsePatentSearch({field:'organization_id',country:' kr ',status:'all',page:'-3',sort:'wrong'}),{field:'title',q:'',country:'KR',status:'',family:'',page:1,sort:'newest',filingFrom:'',filingTo:'',missing:''});
   assert.equal(parsePatentSearch({page:'9999'}).page,1000);
   assert.equal(parsePatentSearch({country:'K%',page:['2']}).country,'');
 });
@@ -48,4 +48,17 @@ test('patent return queries preserve bounded filters and discard unrelated keys'
  assert.equal(patentListReturnQuery(query+'&deleted=1&redirect=https://example.org'),query.slice(1));
  assert.equal(patentListReturnQuery(['page=4']),'');
  assert.equal(patentListReturnQuery('page=9000'),'page=1000');
+});
+
+test('filing range validates actual dates, normalizes reversed dates and keeps the missing filter allowlisted',()=>{
+ const search=parsePatentSearch({filing_from:'2025-03-01',filing_to:'2024-02-29',missing:'publication_number',sort:'filing_oldest'});
+ assert.equal(search.filingFrom,'2024-02-29');
+ assert.equal(search.filingTo,'2025-03-01');
+ assert.equal(search.missing,'publication_number');
+ assert.deepEqual(Object.fromEntries(new URLSearchParams(patentPageQuery(search,2))),{
+  filing_from:'2024-02-29',filing_to:'2025-03-01',missing:'publication_number',sort:'filing_oldest',page:'2'
+ });
+ assert.equal(parsePatentSearch({filing_from:'2025-02-29',filing_to:['2024-01-01']}).filingFrom,'');
+ assert.equal(parsePatentSearch({filing_from:'2024-04-31',missing:'organization_id'}).missing,'');
+ assert.equal(parsePatentSearch({filing_from:'2024-04-31'}).filingFrom,'');
 });

@@ -131,7 +131,7 @@ for (const [label,button] of [['특허 등록 시험','특허 등록'],['특허 
   await page.goto('/');
   const section=page.getByRole('region',{name:label});
   await section.getByLabel('발명의 명칭').fill('보존할 특허');
-  await section.getByLabel('관할 국가 코드').fill('KR');
+  await section.getByRole('combobox',{name:'관할 국가 코드'}).selectOption('KR');
   await section.getByLabel('특허 패밀리').selectOption('family');
   await section.getByLabel('출원번호').fill('DUP');
   await section.getByLabel('권리자').fill('테스트 권리자');
