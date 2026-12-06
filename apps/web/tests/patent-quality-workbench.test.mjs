@@ -11,7 +11,7 @@ test('country, priority and rule are scoped to the selected scan and returned fr
  assert.equal(org.get('sort'),'findings');
  assert.equal(qualityReturnQuery(org.toString()),org.toString());
  assert.equal(qualityScopeQuery('KR','findings',7,false).get('scope'),null);
- assert.equal(qualityView(new URLSearchParams('country=KR,US&sort=other')).toString(),'');
+ assert.equal(qualityView(new URLSearchParams('country=KR,BAD&sort=other')).toString(),'');
 });
 
 test('finding priority is stable for ties and does not count hidden rules',()=>{
