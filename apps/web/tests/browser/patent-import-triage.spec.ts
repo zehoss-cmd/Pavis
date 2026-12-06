@@ -2,12 +2,14 @@ import {test,expect} from '@playwright/test';
 
 test('parseable row problems remain visible and editing requires a separate complete review',async({page})=>{
  await page.goto('/patent-import-triage');
- await page.getByLabel('CSV 또는 XLSX 파일').setInputFiles({name:'가상-특허.csv',mimeType:'text/csv',buffer:Buffer.from(
+ const file=page.getByLabel('CSV 또는 XLSX 파일');
+ await expect(file).toBeEnabled();
+ await file.setInputFiles({name:'가상-특허.csv',mimeType:'text/csv',buffer:Buffer.from(
   'title,jurisdiction,application_number,filing_date\n,KR,10-2026-0000042,2026-02-30\n합성 특허 B,US,US-2026-008765,2026-05-02\n'
  )});
  await page.getByRole('button',{name:'파일 검토',exact:true}).click();
  await expect(page.getByRole('heading',{name:'검토 결과'})).toBeVisible();
- await expect(page.getByRole('region',{name:'특허 가져오기 미리보기 표'})).toContainText('CSV 레코드 마지막 줄 2');
+ await expect(page.getByRole('region',{name:'특허 가져오기 미리보기 표'})).toContainText('CSV 마지막 줄 2');
  await page.getByRole('combobox',{name:'오류 분류',exact:true}).selectOption('dated');
  await expect(page.locator('ul.import-errors')).toContainText('YYYY-MM-DD 날짜');
  await expect(page.locator('ul.import-errors')).not.toContainText('300자');

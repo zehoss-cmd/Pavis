@@ -9,6 +9,12 @@ import { ImportErrors } from './import-errors';
 import {ImportRowEditor} from './import-row-editor';
 
 const primaryColumns=csvHeaders.slice(0,3);
+function shortSource(source:string) {
+ const csv=/^CSV 레코드 마지막 줄 (\d+)$/.exec(source);
+ if(csv)return 'CSV 마지막 줄 '+csv[1];
+ const xlsx=/^XLSX (\d+)행$/.exec(source);
+ return xlsx?'Excel '+xlsx[1]+'행':source;
+}
 
 export function ImportPreview({rows,errors,issues,locations,chooseFile,pending,onEdit}:{
  rows:PatentCsvRow[];
@@ -90,11 +96,11 @@ export function ImportPreview({rows,errors,issues,locations,chooseFile,pending,o
    </div> : <>
     <p className="table-scroll-hint">{compact ? '주요 열을 표시합니다. 세부 정보는 전체 열 보기에서 확인할 수 있습니다.' : '표를 옆으로 스크롤해 모든 항목을 확인하세요.'}</p>
     <div id={`${id}-preview-table`} className="import-table-wrap" role="region" aria-label="특허 가져오기 미리보기 표" tabIndex={0}>
-     <table className="import-table"><caption>등록 전 특허 데이터 미리보기</caption>
+     <table className="import-table pavis-import-preview-table"><caption>등록 전 특허 데이터 미리보기</caption>
       <thead><tr><th scope="col">데이터 순번</th>{columns.map(column=>
        <th key={column} scope="col">{patentImportColumns[column].label}</th>)}</tr></thead>
       <tbody>{visible.map(({row,index})=><tr key={index} id={rowId(index)} tabIndex={-1}>
-       <th scope="row">{index+1}{issues.has(index) && ' · 오류'}{locations?.[index]&&<small className="pavis-import-source">{locations[index]}</small>}{onEdit&&<button type="button" className="asset-overview-link pavis-import-row-button" id={rowId(index)+'-edit'} aria-label={`데이터 ${index+1}번 행 수정`} disabled={pending} onClick={()=>setEditing(index)}>수정</button>}</th>
+       <th scope="row">{index+1}{issues.has(index) && ' · 오류'}{locations?.[index]&&<small className="pavis-import-source" title={locations[index]}>{shortSource(locations[index])}</small>}{onEdit&&<button type="button" className="asset-overview-link pavis-import-row-button" id={rowId(index)+'-edit'} aria-label={`데이터 ${index+1}번 행 수정`} disabled={pending} onClick={()=>setEditing(index)}>수정</button>}</th>
        {columns.map(column=><td key={column}>{row[column] || <span aria-label="미입력">—</span>}
         {column==='title' && issues.has(index) && <details><summary>이 행의 오류 <span>({issues.get(index)?.length}건)</span></summary>
          <ul>{issues.get(index)?.map((message,position)=><li key={position}>{message}</li>)}</ul>

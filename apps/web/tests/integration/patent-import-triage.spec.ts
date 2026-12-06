@@ -15,11 +15,13 @@ test('editing a parsed row reruns real tenant duplicate checks before the separa
  await page.getByLabel('Email address').fill(email);await page.getByLabel('Password',{exact:true}).fill(password);
  await page.getByRole('button',{name:'Sign in'}).click();await expect(page).toHaveURL(/\/account$/);
  await page.goto('/account/organizations/'+org+'/patents/import');
- await page.getByLabel('CSV 또는 XLSX 파일').setInputFiles({name:'qa-synthetic.csv',mimeType:'text/csv',
+ const file=page.getByLabel('CSV 또는 XLSX 파일');
+ await expect(file).toBeEnabled();
+ await file.setInputFiles({name:'qa-synthetic.csv',mimeType:'text/csv',
   buffer:Buffer.from('title,jurisdiction,application_number\n,KR,10-2026-0000042\n두번째 가상 특허,US,1234567\n')});
  await page.getByRole('button',{name:'파일 검토',exact:true}).click();
  const preview=page.getByRole('region',{name:'특허 가져오기 미리보기 표'});
- await expect(preview).toContainText('CSV 레코드 마지막 줄 2');
+ await expect(preview).toContainText('CSV 마지막 줄 2');
  await page.getByRole('button',{name:'데이터 1번 행 수정'}).click();
  const editor=page.getByRole('region',{name:'데이터 1번 수정'});
  await editor.getByLabel('발명의 명칭',{exact:true}).fill('교정된 가상 특허');
