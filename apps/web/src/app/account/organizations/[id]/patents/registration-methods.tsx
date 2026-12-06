@@ -25,6 +25,7 @@ export function PatentRegistrationShell({org,organization,current,returnContext,
  return <main className="auth-page patent-registration"><div className="auth-card patent-card">
    <Link className="reg-back" href={listHref} prefetch={false}>특허 목록으로</Link>
    <header className="reg-heading"><p>{organization} / 특허 자산</p><h1>특허 등록</h1></header>
+   <p className="reg-privacy-note"><strong>등록 대상: {organization}</strong><br/>특허를 등록해도 IP 거래 목록에 공개되지 않습니다. 거래에 올리려면 등록 후 별도로 게시 승인을 받아야 합니다.</p>
    <nav className="reg-nav" aria-label="특허 등록 방법">
    {methods.map(method=><Link key={method.id} aria-current={current===method.id?'page':undefined}
     href={`/account/organizations/${org}/patents/${method.path}${returnContext?`?${returnContext}`:''}`} prefetch={false}>{method.label}</Link>)}
