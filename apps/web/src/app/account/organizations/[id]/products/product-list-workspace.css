@@ -1,0 +1,17 @@
+.pavis-product-compare { margin-block: .65rem; }
+.pavis-product-compare-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.pavis-product-compare-controls button { padding: 3px; }
+.pavis-product-compare-controls button:disabled { opacity: .6; cursor: not-allowed; }
+.pavis-product-pick.pavis-product-pick { display: inline-flex; align-items: center; justify-content: flex-start; white-space: nowrap; gap: .375rem; padding: 3px; min-height: 2rem; }
+.pavis-product-pick input { width: auto !important; margin: 0; }
+.pavis-product-table-scroll { max-width: 100%; overflow-x: auto; }
+.pavis-product-data-table { border-collapse: collapse; width: 100%; text-align: start; }
+.pavis-product-data-table :is(th,td) { padding: 3px; border-block-end: 1px solid #d8e0ea; text-align: start; vertical-align: middle; overflow-wrap: anywhere; }
+.pavis-product-data-table th { background: #f3f6fa; }
+.pavis-product-data-table a { text-decoration: underline; text-underline-offset: .14em; }
+.pavis-product-compact-table { min-width: 42rem; }
+.pavis-product-compact-table td:first-child { white-space: nowrap; }
+.pavis-product-compact-table td:last-child { min-width: 9rem; }
+@media (max-width: 400px) {
+ .pavis-product-pick span { display: none; }
+}

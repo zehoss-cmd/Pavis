@@ -1,3 +1,4 @@
+import './product-list-workspace.css';
 import { WorkspacePageHeader } from '@/components/workspace-page-header';
 import { launchYearLabel, productCurrencies, productListOptions, productListSorts, productOptionsQuery } from '@/domain/products/list-options';
 import { AssetSearchEmpty } from '@/components/asset-search-empty';

@@ -14,6 +14,9 @@ test('compact table contains overflow and comparison respects selection and orig
  await expect(comparison.getByRole('row',{name:/매출액/})).toContainText('0');
  await expect(workspace.getByText(/환산·합산하지 않습니다/)).toBeVisible();
  const scroller=page.getByRole('region',{name:'제품 목록 표 가로 스크롤'});
+ const compact=page.getByRole('table',{name:'제품 목록 표',exact:true});
+ expect(await compact.locator('td').first().evaluate(el=>getComputedStyle(el).padding)).toBe('3px');
+ if(page.viewportSize()!.width<600)expect(await scroller.evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(true);
  expect(await scroller.evaluate(el=>el.clientWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
  await workspace.getByRole('button',{name:'선택 지우기'}).click();

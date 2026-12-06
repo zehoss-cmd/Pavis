@@ -28,7 +28,7 @@ export default async function RecycleBin({params,searchParams}:{
   target?supabase.from(target.table).select('id').eq('organization_id',id).eq('id',target.id).maybeSingle():null,
  ]);
  const entries=(Array.isArray(data)?data:[]) as RecycleEntry[], visible=recycleResults(entries,view);
- const now=Date.now();
+ const now=new Date().getTime();
  return <main className="auth-page"><div className="auth-card patent-card">
   <p className="eyebrow">RECYCLE BIN</p><h1>휴지통</h1>
   <p>{organization.name} · 삭제 후 30일 동안 복구 가능 · 한국 시간</p>

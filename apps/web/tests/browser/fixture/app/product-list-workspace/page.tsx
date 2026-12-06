@@ -1,3 +1,4 @@
+import '../../../../../src/app/account/organizations/[id]/products/product-list-workspace.css';
 import '../../../../../src/app/workspace-lightning.css';
 import {
  CompactProductTable, ProductComparisonCheck, ProductListWorkspace,
