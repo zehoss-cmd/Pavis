@@ -1,7 +1,7 @@
 import '../../../../../src/app/account/organizations/[id]/products/product-list-workspace.css';
 import '../../../../../src/app/workspace-lightning.css';
 import {
- CompactProductTable, ProductComparisonCheck, ProductListWorkspace,
+ CompactProductTable, ProductColumn, ProductComparisonCheck, ProductListWorkspace,
 } from '../../../../../src/app/account/organizations/[id]/products/product-list-workspace';
 import {productCompareCells} from '../../../../../src/domain/products/list-comparison';
 import type {Product} from '../../../../../src/domain/products/validation';
@@ -18,8 +18,8 @@ export default function Page(){
   <ProductListWorkspace products={products.map(product=>({product,href:'#'+product.id}))}>
    <CompactProductTable>{products.map(product=>{
     const cells=productCompareCells(product);
-    return <tr key={product.id}><td><ProductComparisonCheck product={product}/></td><th scope="row" id={product.id}>{product.name}</th>
-     <td>{cells.launch}</td><td>{cells.year}</td><td>{cells.amount}</td><td>{cells.currency}</td><td>평가 준비</td></tr>;
+    return <tr key={product.id}><td><ProductComparisonCheck product={product}/></td><th scope="row" id={product.id}><a data-product-row="true" href={'#'+product.id}>{product.name}</a></th>
+     <ProductColumn field="launch">{cells.launch}</ProductColumn><ProductColumn field="year">{cells.year}</ProductColumn><ProductColumn field="amount">{cells.amount}</ProductColumn><ProductColumn field="currency">{cells.currency}</ProductColumn><td>평가 준비</td></tr>;
    })}</CompactProductTable>
   </ProductListWorkspace>
  </div></main></div></div>;

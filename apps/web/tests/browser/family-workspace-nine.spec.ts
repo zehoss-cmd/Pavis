@@ -1,0 +1,34 @@
+import {test,expect} from '@playwright/test';
+
+test('관리 닫기와 상세 복귀의 포커스, 최근 검색 및 정렬 환경을 현재 조직에서 유지한다',async({page})=>{
+ const id='bb000000-0000-4000-8000-000000000001';
+ await page.goto('/family-workspace-nine?q=찾기&sort=linked&size=10&page=2');
+ const list=page.getByRole('list',{name:'패밀리 검색 결과'});
+ const row=list.getByRole('listitem').first();
+ const name=row.getByRole('link');
+ await expect(name).toContainText('연결 특허 2건 · 등록 관할 2개');
+ const href=await name.getAttribute('href');
+ const origin=new URL(href!,'https://example.invalid').searchParams.get('from_list');
+ expect(new URLSearchParams(origin!).get('anchor')).toBe(id);
+ expect(new URLSearchParams(origin!).get('size')).toBe('10');
+ expect(new URLSearchParams(origin!).get('page')).toBe('2');
+ const manage=row.locator('summary');
+ await manage.click();
+ await row.getByRole('textbox').focus();
+ await row.getByRole('textbox').press('Escape');
+ await expect(manage).toBeFocused();
+ await expect(row.getByRole('textbox')).toHaveCount(0);
+ await manage.click();
+ await row.getByRole('button',{name:'관리 닫기'}).click();
+ await expect(manage).toBeFocused();
+ await page.getByText('최근 패밀리 검색어',{exact:true}).click();
+ await expect(page.getByRole('link',{name:'찾기',exact:true})).toBeVisible();
+ await page.goto('/family-workspace-nine?'+origin+'#family-'+id);
+ await expect(name).toBeFocused();
+ await page.goto('/family-workspace-nine');
+ await expect(page).toHaveURL(url=>url.searchParams.get('sort')==='linked');
+ await page.goto('/family-workspace-nine?org=second');
+ await expect(page).toHaveURL(url=>!url.searchParams.has('sort'));
+ await page.getByText('최근 패밀리 검색어',{exact:true}).click();
+ await expect(page.getByText('최근 검색어가 없습니다.')).toBeVisible();
+});

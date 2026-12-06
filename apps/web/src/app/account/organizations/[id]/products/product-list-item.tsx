@@ -1,3 +1,4 @@
+import { ProductMissingLabel } from './product-list-workspace';
 import { productListSummary } from '@/domain/products/list-summary';
 import Link from '@/components/navigation-link';
 import { ConfirmSubmit } from '@/components/confirm-submit';
@@ -16,5 +17,5 @@ export function ProductListItem({selection,...props}:ProductItemProps&{selection
  const context=productDetailContext(q,filter,String(page),options).toString();
  const detail=`/account/organizations/${org}/products/${product.id}${context?`?${context}`:''}`;
  const {launch,revenue,outdated}=productListSummary(product,previousYear);
- return <li className="product-list-item">{selection}<Link className="product-list-summary" href={detail}><strong>{product.name}</strong><span>{launch} · {revenue}{outdated&&' · 기준연도 확인'}</span></Link><ProductListActions {...props} detail={detail}/></li>;
+ return <li className="product-list-item">{selection}<Link className="product-list-summary" href={detail}><strong>{product.name}</strong><ProductMissingLabel product={product}/><span>{launch} · {revenue}{outdated&&' · 기준연도 확인'}</span></Link><ProductListActions {...props} detail={detail}/></li>;
 }
