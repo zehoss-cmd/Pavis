@@ -1,0 +1,8 @@
+:global(.workspace) :global(.workspace-content) :global(.auth-card) form.filters { flex-wrap:wrap; }
+:global(.workspace) :global(.workspace-content) :global(.auth-card) .filters :is(input,select) { padding:3px; font:inherit; min-width:0; width:100%; }
+.filters > label { flex:1 1 9rem; min-width:0; }
+.entries { font-size:calc(1em - 2pt); }
+.entries > li { padding:3px; overflow-wrap:anywhere; }
+.entries > li > :is(strong,span,time) { font-size:inherit; }
+.export { margin:.5rem 0 .75rem; }
+.export p { margin:.25rem 0; }
