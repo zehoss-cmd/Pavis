@@ -83,7 +83,14 @@ test('review checklist, baseline, driver table, calculation bridge and copy oper
  await page.getByRole('button',{name:'가상 예시 불러오기'}).click();
  await expect(checklist.getByText('입력 완료',{exact:true})).toHaveCount(3);
  const requests:string[]=[];
- page.on('request',request=>requests.push(request.url()));
+ page.on('request',request=>{
+  const url=new URL(request.url());
+  // Next's development indicator can lazily fetch its own bundled font; the
+  // calculator must still send no requests of any other kind or destination.
+  if(request.method()==='GET'&&request.resourceType()==='font'&&url.origin===new URL(page.url()).origin
+    &&url.pathname==='/__nextjs_font/geist-latin.woff2')return;
+  requests.push(request.url());
+ });
  const compute=page.getByRole('button',{name:'검토 금액 계산'});
  await compute.click();
  const review=page.getByRole('region',{name:'결과 검토 도구'});

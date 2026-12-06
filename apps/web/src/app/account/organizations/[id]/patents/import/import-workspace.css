@@ -1,0 +1,9 @@
+.pavis-import-source { display:block;margin-block:.25rem;font-weight:400; }
+.pavis-import-row-button { display:block;margin-block:.25rem; }
+.workspace .workspace-content .auth-card .pavis-import-edit fieldset { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;border:none;padding:3px; }
+.workspace .workspace-content .auth-card .pavis-import-edit label { display:grid;gap:3px;min-width:0;overflow-wrap:anywhere; }
+.workspace .workspace-content .auth-card .pavis-import-edit input { box-sizing:border-box;min-width:0;padding:3px;width:100%;font:inherit;min-height:2rem; }
+@media(max-width:520px) { .workspace .workspace-content .auth-card .pavis-import-edit fieldset {grid-template-columns:minmax(0,1fr);} }
+.pavis-import-preview-table :is(th,td):first-child { box-sizing:border-box;width:5.25rem;min-width:5.25rem;max-width:5.25rem;white-space:normal;padding:3px; }
+.pavis-import-preview-table .pavis-import-source { overflow-wrap:anywhere; }
+.pavis-import-preview-table .pavis-import-row-button { padding:3px; }

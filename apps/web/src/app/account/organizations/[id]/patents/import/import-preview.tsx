@@ -6,13 +6,22 @@ import type { PatentCsvRow } from '@/lib/patents/csv-import';
 import { statusLabels } from '../form-data';
 import { activePreviewFilterCount, filterImportPreview, initialPreviewFilters, previewOptions, previewSortLabels, type PreviewSort } from './import-preview-filters';
 import { ImportErrors } from './import-errors';
+import {ImportRowEditor} from './import-row-editor';
 
 const primaryColumns=csvHeaders.slice(0,3);
+function shortSource(source:string) {
+ const csv=/^CSV 레코드 마지막 줄 (\d+)$/.exec(source);
+ if(csv)return 'CSV 마지막 줄 '+csv[1];
+ const xlsx=/^XLSX (\d+)행$/.exec(source);
+ return xlsx?'Excel '+xlsx[1]+'행':source;
+}
 
-export function ImportPreview({rows,errors,issues,chooseFile,pending}:{
+export function ImportPreview({rows,errors,issues,locations,chooseFile,pending,onEdit}:{
  rows:PatentCsvRow[];
  errors:string[];
  issues:ReadonlyMap<number,string[]>;
+ locations?:readonly string[];
+ onEdit?:(index:number,row:PatentCsvRow)=>void;
  chooseFile:()=>void;
  pending:boolean;
 }) {
@@ -21,6 +30,7 @@ export function ImportPreview({rows,errors,issues,chooseFile,pending}:{
  const [sort,setSort]=useState<PreviewSort>('original');
  const searchInput=useRef<HTMLInputElement>(null);
  const errorListId=`${id}-issues`;
+ const [editing,setEditing]=useState<number|null>(null);
  const [compact,setCompact]=useState(false);
  const [target,setTarget]=useState<{index:number}|null>(null);
  const rowId=(index:number)=>`${id}-import-row-${index}`;
@@ -55,6 +65,7 @@ export function ImportPreview({rows,errors,issues,chooseFile,pending}:{
    <button type="button" disabled={issuePosition>=issueIndexes.length-1} onClick={()=>jump(issueIndexes[issuePosition+1])}>다음 오류 행</button>
    <button type="button" onClick={()=>jump(issueIndexes[issueIndexes.length-1])}>마지막 오류 행</button>
   </nav>}
+  {editing!==null&&rows[editing]&&onEdit&&<ImportRowEditor key={editing} row={rows[editing]} index={editing} source={locations?.[editing]} onChange={row=>onEdit(editing,row)} disabled={pending} onClose={()=>{const previous=editing;setEditing(null);requestAnimationFrame(()=>document.getElementById(rowId(previous)+'-edit')?.focus());}}/>}
   {rows.length>0 && <>
    <fieldset className="valuation-fieldset"><legend>미리보기 조건</legend><div className="patent-actions">
     <label>미리보기 검색 <input ref={searchInput} type="search" aria-describedby={searchHintId} placeholder="발명의 명칭, 특허번호, 권리자" value={filters.query} maxLength={300}
@@ -85,11 +96,11 @@ export function ImportPreview({rows,errors,issues,chooseFile,pending}:{
    </div> : <>
     <p className="table-scroll-hint">{compact ? '주요 열을 표시합니다. 세부 정보는 전체 열 보기에서 확인할 수 있습니다.' : '표를 옆으로 스크롤해 모든 항목을 확인하세요.'}</p>
     <div id={`${id}-preview-table`} className="import-table-wrap" role="region" aria-label="특허 가져오기 미리보기 표" tabIndex={0}>
-     <table className="import-table"><caption>등록 전 특허 데이터 미리보기</caption>
+     <table className="import-table pavis-import-preview-table"><caption>등록 전 특허 데이터 미리보기</caption>
       <thead><tr><th scope="col">데이터 순번</th>{columns.map(column=>
        <th key={column} scope="col">{patentImportColumns[column].label}</th>)}</tr></thead>
       <tbody>{visible.map(({row,index})=><tr key={index} id={rowId(index)} tabIndex={-1}>
-       <th scope="row">{index+1}{issues.has(index) && ' · 오류'}</th>
+       <th scope="row">{index+1}{issues.has(index) && ' · 오류'}{locations?.[index]&&<small className="pavis-import-source" title={locations[index]}>{shortSource(locations[index])}</small>}{onEdit&&<button type="button" className="asset-overview-link pavis-import-row-button" id={rowId(index)+'-edit'} aria-label={`데이터 ${index+1}번 행 수정`} disabled={pending} onClick={()=>setEditing(index)}>수정</button>}</th>
        {columns.map(column=><td key={column}>{row[column] || <span aria-label="미입력">—</span>}
         {column==='title' && issues.has(index) && <details><summary>이 행의 오류 <span>({issues.get(index)?.length}건)</span></summary>
          <ul>{issues.get(index)?.map((message,position)=><li key={position}>{message}</li>)}</ul>

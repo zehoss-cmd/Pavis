@@ -1,0 +1,4 @@
+.workspace .workspace-content .auth-card .pavis-portfolio-choice-search { display:flex;align-items:end;flex-wrap:wrap;gap:.5rem; }
+.workspace .workspace-content .auth-card .pavis-portfolio-choice-search label { flex:1 1 10rem;min-width:0;gap:3px; }
+.workspace .workspace-content .auth-card .pavis-portfolio-choice-search :is(input,select) { padding:3px;box-sizing:border-box;min-height:2rem;width:100%; }
+.workspace .workspace-content .auth-card .pavis-portfolio-connected-list form { margin:0; }

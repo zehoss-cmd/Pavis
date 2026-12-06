@@ -10,10 +10,11 @@ export function clampPortfolioPage(page:number, count:number):number {
 export function parsePortfolioAssetQuery(value: unknown): string {
   return typeof value === 'string' ? value.trim().slice(0, 100) : '';
 }
-export function portfolioPageQuery(page: number, query = '', choicePage = 1, returnPortfolios = ''): string {
+export function portfolioPageQuery(page: number, query = '', choicePage = 1, returnPortfolios = '', field:PortfolioChoiceField = 'title'): string {
   const params = new URLSearchParams();
   if (page > 1) params.set('page', String(page));
   if (query) params.set('asset_query', query);
+  if (field!=='title')params.set('asset_field',field);
   if (choicePage > 1) params.set('choice_page', String(choicePage));
   if (returnPortfolios) params.set('return_portfolios', returnPortfolios);
   const value = params.toString();
@@ -56,4 +57,10 @@ export function portfolioChoiceEmpty(page: number, query: string, resultCount: n
     description: resultCount ? '새로운 특허를 등록한 뒤 포트폴리오에 연결할 수 있습니다.' : '특허 자산을 등록한 뒤 포트폴리오에 연결할 수 있습니다.',
     action: 'register',
   };
+}
+
+export const portfolioChoiceFields={title:'특허명',application_number:'출원번호'} as const;
+export type PortfolioChoiceField=keyof typeof portfolioChoiceFields;
+export function portfolioChoiceField(value:unknown):PortfolioChoiceField {
+ return value==='application_number'?'application_number':'title';
 }
