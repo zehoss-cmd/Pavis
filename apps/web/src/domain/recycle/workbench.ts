@@ -3,7 +3,7 @@ export const recycleKinds={
 } as const;
 export type RecycleKind=keyof typeof recycleKinds;
 type Raw=Record<string,string|string[]|undefined>;
-export type RecycleEntry={id:string;kind:string;record_id:string;name:string;deleted_at:string;expires_at:string};
+export type RecycleEntry={id:string;kind:string;record_id:string;name:string|null;deleted_at:string;expires_at:string};
 const uuid=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 export const validRecycleId=(v:unknown):v is string=>typeof v==='string'&&uuid.test(v);
 export const isRecycleKind=(v:unknown):v is RecycleKind=>typeof v==='string'&&Object.hasOwn(recycleKinds,v);
@@ -25,10 +25,13 @@ export function recycleContext(raw:unknown){
  const params=new URLSearchParams(raw);
  return recycleQuery(recycleView({kind:params.get('kind')??undefined,q:params.get('q')??undefined,sort:params.get('sort')??undefined}));
 }
+export function recycleEntryName(entry:RecycleEntry){
+ return entry.name?.trim()||(isRecycleKind(entry.kind)?recycleKinds[entry.kind]+' (이름 없음)':'이름 없는 레코드');
+}
 export function recycleResults(entries:readonly RecycleEntry[],view:ReturnType<typeof recycleView>){
  const key=(value:string)=>value.normalize('NFC').toLocaleLowerCase('ko-KR');
  const q=key(view.query);
- const results=entries.filter(entry=>(!view.kind||entry.kind===view.kind)&&(!q||key(entry.name).includes(q)));
+ const results=entries.filter(entry=>(!view.kind||entry.kind===view.kind)&&(!q||key(recycleEntryName(entry)).includes(q)));
  if(view.sort==='expiring')results.sort((a,b)=>Date.parse(a.expires_at)-Date.parse(b.expires_at)||a.id.localeCompare(b.id));
  return results;
 }
@@ -49,7 +52,7 @@ export function restoredRecycleTarget(org:unknown,kind:unknown,id:unknown){
  return {table,id,href:`/account/organizations/${org}/${path}/${id}`};
 }
 export function recycleConfirmText(entry:RecycleEntry){
- const name=entry.name?.trim()||'이 레코드';
+ const name=recycleEntryName(entry);
  const info=entry.kind==='asset'
   ?'삭제 전에 해제된 포트폴리오나 제품 연결은 자동 복구되지 않습니다. 연결이 필요한 경우 다시 연결해 주세요.'
   :entry.kind==='legal_event'||entry.kind==='valuation'||entry.kind==='royalty_dcf'

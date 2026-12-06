@@ -4,7 +4,7 @@ import { ConfirmSubmit } from '@/components/confirm-submit';
 import Link from '@/components/navigation-link';
 import { notFound } from 'next/navigation';
 import { patentAccess } from '@/lib/patents/access';
-import { isRecycleKind,recycleConfirmText,recycleKinds,recycleQuery,recycleResults,recycleTimeLeft,recycleView,restoredRecycleTarget,type RecycleEntry } from '@/domain/recycle/workbench';
+import { isRecycleKind,recycleEntryName,recycleConfirmText,recycleKinds,recycleQuery,recycleResults,recycleTimeLeft,recycleView,restoredRecycleTarget,type RecycleEntry } from '@/domain/recycle/workbench';
 import { restoreRecord } from './actions';
 import styles from './workbench.module.css';
 
@@ -48,7 +48,7 @@ export default async function RecycleBin({params,searchParams}:{
    {visible.length?<ul className={styles.entries} aria-label="복구 가능 레코드">{visible.map(entry=>{
     const left=recycleTimeLeft(entry.expires_at,now);
     return <li key={entry.id}>
-     <strong>{entry.name}</strong>
+     <strong>{recycleEntryName(entry)}</strong>
      <span>{isRecycleKind(entry.kind)?recycleKinds[entry.kind]:'레코드'} · 삭제 <time dateTime={entry.deleted_at}>{date.format(new Date(entry.deleted_at))}</time></span>
      <span>복구 기한: <time dateTime={entry.expires_at}>{date.format(new Date(entry.expires_at))}</time> <strong className={left.urgent?styles.urgent:undefined}>{left.label}</strong></span>
      <form action={restoreRecord} style={{display:'block',margin:0}}><input type="hidden" name="organization" value={id}/><input type="hidden" name="record" value={entry.id}/><input type="hidden" name="return_filters" value={serialized}/>

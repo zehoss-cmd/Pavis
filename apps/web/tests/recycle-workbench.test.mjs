@@ -11,6 +11,9 @@ test('the loaded window is searchable by literal name, kind, and deadline withou
  assert.deepEqual(recycleResults(entries,recycleView({kind:'product',q:' 가방 ',sort:'expiring'})).map(x=>x.id),['2','1']);
  assert.deepEqual(entries.map(x=>x.id),['1','2','3']);
  assert.equal(recycleResults(entries,recycleView({q:'_'})).length,0);
+ const unnamed={...entries[0],kind:'royalty_dcf',name:null};
+ assert.equal(recycleResults([unnamed],recycleView({q:'금액평가'})).length,1);
+ assert.equal(recycleResults([unnamed],recycleView({q:'가방'})).length,0);
 });
 test('deadline labels distinguish short, urgent, expired and invalid clocks',()=>{
  const now=Date.parse('2026-12-07T23:30:00Z');
