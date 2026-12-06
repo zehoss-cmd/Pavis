@@ -32,6 +32,7 @@ test('two accounts in one organization cannot silently overwrite patent or produ
   const save=(p:Page)=>p.getByRole('button',{name:'변경 저장',exact:true});
   const orgRoot='/account/organizations/'+org;
   const patentHref=orgRoot+'/patents/'+patent.data.id;
+  const patentEdit=(p:Page)=>p.getByRole('tabpanel',{name:'편집',exact:true});
   for(const page of [pa,pb]){
    await page.goto(patentHref);
    await page.getByRole('tab',{name:'편집',exact:true}).click();
@@ -39,7 +40,7 @@ test('two accounts in one organization cannot silently overwrite patent or produ
   }
   expect(await revision(pa).inputValue()).toBe(await revision(pb).inputValue());
   await pa.getByLabel('발명의 명칭').fill('첫 계정 특허명');
-  await pa.getByLabel('권리자').fill('첫 계정 권리자');
+  await patentEdit(pa).getByRole('textbox',{name:'권리자',exact:true}).fill('첫 계정 권리자');
   await pb.getByLabel('발명의 명칭').fill('둘째 계정 특허명');
   await save(pa).click();await expect(pa).toHaveURL(/saved=1/);
   await save(pb).click();
@@ -51,7 +52,7 @@ test('two accounts in one organization cannot silently overwrite patent or produ
   expect(currentPatent.data?.title).toBe('첫 계정 특허명');
   await conflict.getByRole('button',{name:'내 입력값 사용'}).click();
   await conflict.getByRole('button',{name:'편집 화면에 반영'}).click();
-  await expect(pb.getByLabel('권리자')).toHaveValue('첫 계정 권리자');
+  await expect(patentEdit(pb).getByRole('textbox',{name:'권리자',exact:true})).toHaveValue('첫 계정 권리자');
   await save(pb).click();await expect(pb).toHaveURL(/saved=1/);
   currentPatent=await a.client.from('patent_assets').select('title,rights_holder').eq('id',patent.data.id).single();
   expect(currentPatent.data).toEqual({title:'둘째 계정 특허명',rights_holder:'첫 계정 권리자'});
