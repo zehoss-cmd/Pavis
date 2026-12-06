@@ -1,4 +1,5 @@
 'use server';
+import { portfolioOriginParams } from '@/domain/portfolios/origin';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { parseFamilySearch, savedFamilyContext } from '@/lib/patents/family-search';
@@ -79,6 +80,7 @@ function detailReturnContext(form:FormData) {
   const listQuery=patentListReturnQuery(params.get('return_list'));
   if(params.has('return_list') && (params.get('return_list')?.length??0)<=4096)context.set('return_list',listQuery);
   if(params.has('return_quality'))context.set('return_quality',qualityReturnQuery(params.get('return_quality')));
+  for(const [key,value] of portfolioOriginParams(params.get('from_portfolio'),params.get('portfolio_origin')))context.set(key,value);
   return context;
 }
 export async function deleteAsset(form:FormData) {

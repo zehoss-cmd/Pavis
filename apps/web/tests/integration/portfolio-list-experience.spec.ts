@@ -33,7 +33,7 @@ test('portfolio list searches descriptions, reports exact current range, and kee
  await expect(page.getByRole('heading',{name:/검색 결과 전체 26개/})).toContainText('26–26번째 표시');
  await page.getByRole('link',{name:/포트폴리오 26/}).click();
  await expect(page.getByRole('heading',{name:names[25],exact:true})).toBeVisible();
- await expect(page.getByRole('link',{name:'포트폴리오 목록 결과로'})).toHaveAttribute('href',/field=description&sort=name&page=2#asset-list-results/);
+ await expect(page.getByRole('link',{name:'포트폴리오 목록 결과로'})).toHaveAttribute('href',/field=description&sort=name&page=2&anchor=[a-f0-9-]+#asset-list-results/);
  await page.getByRole('textbox',{name:'이름',exact:true}).fill('포트폴리오 27');
  await page.getByRole('button',{name:'변경 저장'}).click();
  await expect(page.getByRole('heading',{name:'포트폴리오 27',exact:true})).toBeVisible();

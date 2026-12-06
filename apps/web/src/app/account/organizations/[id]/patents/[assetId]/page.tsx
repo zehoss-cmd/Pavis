@@ -1,3 +1,5 @@
+import { portfolioOriginHref,portfolioOriginParams } from '@/domain/portfolios/origin';
+import { validPortfolioId } from '@/domain/portfolios/list';
 import type { ReactNode } from 'react';
 import { WorkspacePageHeader } from '@/components/workspace-page-header';
 import { PatentStatus } from '../patent-status';
@@ -22,7 +24,7 @@ import { familyReturnQuery, savedFamilyContext } from '@/lib/patents/family-sear
 import { AssetForm,type Asset,type Family } from '../form';
 import { LinkedProducts } from './linked-products';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export default async function PatentDetail({params,searchParams}:{params:Promise<{id:string;assetId:string}>;searchParams:Promise<{error?:string;saved?:string;from_family?:string | string[];family_q?:string | string[];family_page?:string | string[];return_family?:string | string[];product_page?:string|string[];return_list?:string|string[];return_quality?:string|string[]}>}) {
+export default async function PatentDetail({params,searchParams}:{params:Promise<{id:string;assetId:string}>;searchParams:Promise<{error?:string;saved?:string;from_family?:string | string[];family_q?:string | string[];family_page?:string | string[];return_family?:string | string[];product_page?:string|string[];return_list?:string|string[];return_quality?:string|string[];from_portfolio?:string|string[];portfolio_origin?:string|string[]}>}) {
   const {id,assetId}=await params;
   if(!uuid.test(assetId)) notFound();
   const {supabase,organization,canWrite,canReadValuation}=await patentAccess(id);
@@ -44,6 +46,14 @@ export default async function PatentDetail({params,searchParams}:{params:Promise
   const fromQuality=typeof flags.return_quality==='string';
   const qualityQuery=qualityReturnQuery(flags.return_quality);
   if(fromQuality)contextParams.set('return_quality',qualityQuery);
+  let fromPortfolio:string|undefined;
+  if(validPortfolioId(flags.from_portfolio)){
+   const linked=await supabase.from('patent_portfolio_assets').select('id').eq('organization_id',id).eq('portfolio_id',flags.from_portfolio).eq('asset_id',assetId).maybeSingle();
+   if(linked.data){
+    fromPortfolio=portfolioOriginHref(id,flags.from_portfolio,flags.portfolio_origin);
+    for(const [key,value] of portfolioOriginParams(flags.from_portfolio,flags.portfolio_origin))contextParams.set(key,value);
+   }
+  }
   const context=contextParams.toString();
   const familyList=(families || []) as Family[];
   let familyMissing=!!familyError;
@@ -90,6 +100,7 @@ export default async function PatentDetail({params,searchParams}:{params:Promise
   return <main className="ipf-record">
     <nav className="ipf-breadcrumb" aria-label="이전 화면">
       <Link href={listHref}>{reviewSearch ? '이전 특허 검색 결과로' : '특허 목록으로'}</Link>
+      {fromPortfolio&&<Link href={fromPortfolio}>포트폴리오의 연결된 특허로</Link>}
       {fromQuality && <Link href={`/account/organizations/${id}/patents/quality${qualityQuery?`?${qualityQuery}`:''}`}>품질 점검으로 돌아가기</Link>}
       {returnFamilyId && <Link href={`/account/organizations/${id}/patents/families/${returnFamilyId}${familyReturn}`}>패밀리 검색 결과로 돌아가기</Link>}
     </nav>
