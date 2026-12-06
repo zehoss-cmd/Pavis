@@ -1,0 +1,21 @@
+.workspace .market-workspace{overflow-wrap:anywhere}
+.workspace .workspace-content .auth-card.market-workspace :is(.market-filters,.market-draft,.market-publish){max-width:none;gap:.45rem}
+.workspace .market-filters,.workspace .market-draft-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.5rem;align-items:end}
+.workspace .market-filters>div,.workspace .market-editor-actions,.workspace .market-compare-toolbar>div,.workspace .market-pagination{display:flex;align-items:center;gap:.45rem .75rem;flex-wrap:wrap}
+.workspace .workspace-content .auth-card.market-workspace :is(.market-filters,.market-draft) :is(input,select,textarea){padding:3px;min-width:0}
+.workspace .market-workspace :is(.market-entry,.market-review-panel,.market-compare article,.market-empty){padding:3px;border:1px solid #ceddeb;border-radius:6px;background:#f8fbff;min-width:0}
+.workspace .market-workspace :is(.market-review-panel,.market-compare,.market-pagination,.market-compare-toolbar,.market-empty){margin-block:.7rem}
+.workspace .market-card,.workspace .market-compare article{line-height:1.45}
+.workspace .market-card h3,.workspace .market-compare h3{font-size:1rem;margin:.25rem 0}
+.workspace .market-card p,.workspace .market-compare p,.workspace .market-review-panel p{margin:.25rem 0}
+.workspace .market-description{white-space:pre-wrap;overflow-wrap:anywhere}
+.workspace .market-listings,.workspace .market-compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:.5rem}
+.workspace .market-compare{grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))}
+.workspace .market-entry label,.workspace .market-publish label{display:flex;gap:.4rem;align-items:center;min-height:44px}
+.workspace .market-workspace input[type=checkbox]{width:1.125rem;height:1.125rem;margin:0;flex:none;accent-color:#1664a8}
+.workspace .market-compare dd{margin:0 0 .25rem;font-weight:650}
+.workspace .market-compare dt{font-size:.82rem;color:#3d5370}
+.workspace .market-path{list-style:none;margin:.35rem 0;padding:0;display:flex;gap:.35rem;flex-wrap:wrap}
+.workspace .market-path li{padding:3px;color:#324b64}
+.workspace .market-path li[aria-current=step]{font-weight:750;background:#d9eafb;border-radius:4px}
+.workspace .market-workspace button{min-height:44px}

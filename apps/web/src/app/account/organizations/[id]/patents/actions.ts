@@ -8,6 +8,8 @@ import { qualityReturnQuery } from '@/domain/patents/quality';
 import { patentListReturnQuery } from '@/lib/patents/search';
 import { patentAccess } from '@/lib/patents/access';
 import { normalizedNumber } from '@/lib/patents/csv-import';
+import { readAssetEditVersion } from '@/domain/workspace/asset-edit';
+import { patentVersionValues } from '@/domain/workspace/asset-edit-fields';
 import type { AssetFormState } from './form-data';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const statuses = ['unknown','pending','granted','rejected','withdrawn','expired','lapsed','revoked'];
@@ -50,6 +52,8 @@ export async function checkApplicationNumber(org: string, jurisdiction: string, 
 export async function saveAsset(_previous:AssetFormState,form:FormData):Promise<AssetFormState> {
   const org=read(form,'organization'), asset=read(form,'asset'), family=read(form,'family');
   if(!uuid.test(org) || (asset && !uuid.test(asset))) redirect('/account?error=1');
+  const version=readAssetEditVersion(form.get('edit_version'));
+  if(asset&&!version)return {error:'invalid'};
   const title=read(form,'title'), jurisdiction=read(form,'jurisdiction').toUpperCase(), number=read(form,'application_number'), source=read(form,'source'), status=read(form,'legal_status');
   const publication=read(form,'publication_number'), registration=read(form,'registration_number'), holder=read(form,'rights_holder'), inventors=read(form,'inventors');
   const filing=date(read(form,'filing_date')), priority=date(read(form,'priority_date')), verified=date(read(form,'verified_date'));
@@ -62,11 +66,19 @@ export async function saveAsset(_previous:AssetFormState,form:FormData):Promise<
   } catch { return {error:'network'}; }
   const values={family_id:family || null,title,jurisdiction,application_number:number || null,publication_number:publication || null,registration_number:registration || null,rights_holder:holder || null,inventors:inventors || null,filing_date:filing,priority_date:priority,legal_status:status,source:source || null,verified_date:verified};
   let result;
-  try { result=asset ? await supabase.from('patent_assets').update(values).eq('id',asset).eq('organization_id',org).select('id').maybeSingle() : await supabase.from('patent_assets').insert({...values,organization_id:org}).select('id').single(); }
+  try { result=asset ? await supabase.from('patent_assets').update(values).eq('id',asset).eq('organization_id',org).eq('updated_at',version!).select('id').maybeSingle() : await supabase.from('patent_assets').insert({...values,organization_id:org}).select('id').single(); }
   catch { return {error:'network'}; }
+  if(asset&&!result.error&&!result.data){
+   try{
+    const latest=await supabase.from('patent_assets').select('updated_at,title,jurisdiction,family_id,application_number,publication_number,registration_number,rights_holder,inventors,priority_date,filing_date,legal_status,verified_date,source').eq('organization_id',org).eq('id',asset).maybeSingle();
+    if(latest.data&&latest.data.updated_at!==version)return {error:'conflict',conflict:{version:latest.data.updated_at,values:patentVersionValues(latest.data)}};
+    if(!latest.error&&!latest.data)return {error:'missing'};
+   }catch{return {error:'network'};}
+  }
   if(result.error || !result.data) return {error:result.error?.code==='23505' ? 'duplicate' : result.status===0 ? 'network' : 'save'};
   const context=detailReturnContext(form);
   context.set('saved','1');
+  context.set('edit_key',crypto.randomUUID());
   if (!asset && read(form,'save_intent')==='next') {
     const next=new URLSearchParams({registered:result.data.id});
     const returnList=context.get('return_list');

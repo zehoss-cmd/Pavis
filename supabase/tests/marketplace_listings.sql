@@ -62,6 +62,11 @@ begin
  if row_json->>'headline'<>'Shelf life improvement' or row_json->>'rights_status'<>'granted' or
     row_json- array['listing_id','category','mode','headline','summary','rights_status'] <> '{}'::jsonb
     or row_json->>'listing_id'=a::text then raise exception 'unexpected catalog payload'; end if;
+ if (select count(*) from public.marketplace_catalog_filtered(0,'food','license','granted'))<>1
+   or exists(select from public.marketplace_catalog_filtered(0,'materials',null,null))
+   or exists(select from public.marketplace_catalog_filtered(0,null,'assignment',null))
+ then raise exception 'catalog filters yielded wrong rows'; end if;
+ begin perform public.marketplace_catalog_filtered(0,'invalid',null,null); raise exception 'invalid filter accepted'; exception when invalid_parameter_value then null; end;
  if exists(select from public.patent_assets where id=a) then raise exception 'internal asset exposed to other tenant'; end if;
  begin perform * from private.marketplace_listings; raise exception 'private listing table exposed'; exception when insufficient_privilege then null; end;
  begin perform public.marketplace_listing_for_asset(o,a); raise exception 'other tenant draft visible'; exception when insufficient_privilege then null; end;
@@ -77,6 +82,7 @@ end $$;
 select set_config('request.jwt.claim.sub','93000000-0000-4000-8000-000000000005',true);
 do $$ begin
  begin perform public.marketplace_catalog(); raise exception 'inactive member accessed catalog'; exception when insufficient_privilege then null; end;
+ begin perform public.marketplace_catalog_filtered(0,'food',null,null); raise exception 'inactive member accessed filters'; exception when insufficient_privilege then null; end;
 end $$;
 select set_config('request.jwt.claim.sub','93000000-0000-4000-8000-000000000006',true);
 do $$ begin
@@ -85,6 +91,7 @@ end $$;
 set local role anon;
 do $$ begin
  begin perform public.marketplace_catalog(); raise exception 'anonymous catalog accessible'; exception when insufficient_privilege then null; end;
+ begin perform public.marketplace_catalog_filtered(0,'food',null,null); raise exception 'anonymous filtered catalog accessible'; exception when insufficient_privilege then null; end;
 end $$;
 
 set local role authenticated;
@@ -111,5 +118,26 @@ delete from public.patent_assets where id=current_setting('test.market_pending')
 set local role authenticated;
 do $$ begin
  if exists(select from public.marketplace_catalog()) then raise exception 'deleted asset still appears in catalog'; end if;
+end $$;
+-- A match older than an entire unfiltered page must still appear on filtered page 1.
+reset role;
+with seeds as (
+ insert into public.patent_assets(organization_id,title,jurisdiction,legal_status,publication_number)
+ select current_setting('test.market_org')::uuid, 'Seed Internal '||i, 'KR', 'granted','SEED-'||i from generate_series(1,28) i
+ returning id,organization_id,publication_number
+)
+insert into private.marketplace_listings(organization_id,asset_id,stage,category,mode,headline,summary,approved_at,approved_status)
+select organization_id,id,'published',case when publication_number='SEED-28' then 'materials' else 'software' end,
+ 'either','Anonymous process comparison','Suitable for general scale-up testing.',
+ case when publication_number='SEED-28' then now()-interval '1 day' else now() end, 'granted'
+from seeds;
+set local role authenticated;
+select set_config('request.jwt.claim.sub','93000000-0000-4000-8000-000000000002',true);
+do $$ begin
+ if exists(select from public.marketplace_catalog_filtered(0,null,null,null) where category='materials') then raise exception 'bad pagination test fixture'; end if;
+ if (select count(*) from public.marketplace_catalog_filtered(0,'materials','assignment','granted'))<>1
+    or (select count(*) from public.marketplace_catalog_filtered(0,'materials','license','granted'))<>1
+    or exists(select from public.marketplace_catalog_filtered(0,'materials',null,'pending'))
+ then raise exception 'filters did not precede pagination or either mode mismatched'; end if;
 end $$;
 rollback;

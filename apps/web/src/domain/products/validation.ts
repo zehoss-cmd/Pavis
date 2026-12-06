@@ -1,5 +1,6 @@
-export type Product = {id:string;name:string;launch_year:number|null;revenue_year:number|null;revenue_amount:number|null;revenue_currency:string|null};
-export type ProductFormState = {error:'invalid'|'save'|'network'|'session'|null};
+import type { EditVersion } from '../workspace/asset-edit';
+export type Product = {id:string;updated_at?:string;name:string;launch_year:number|null;revenue_year:number|null;revenue_amount:number|null;revenue_currency:string|null};
+export type ProductFormState = {error:'invalid'|'save'|'network'|'session'|'conflict'|'missing'|null;conflict?:EditVersion};
 export function productYear(value:unknown):number|null {
  return typeof value==='string'&&/^\d{4}$/.test(value)&&Number(value)>=1800&&Number(value)<=2100 ? Number(value) : null;
 }

@@ -73,3 +73,11 @@ test('single-line registration inputs and picklists stay compact without shrinki
  await jurisdiction.selectOption('KR');
  await expect(jurisdiction).toHaveValue('KR');
 });
+
+test('registration identifies the destination and distinguishes registration from publishing',async({page})=>{
+ for(const path of ['/patent-registration','/patent-registration?mode=import']){
+  await page.goto(path);
+  await expect(page.getByText('등록 대상: 예시 조직',{exact:true})).toBeVisible();
+  await expect(page.getByText(/특허를 등록해도 IP 거래 목록에 공개되지 않습니다/)).toBeVisible();
+ }
+});
