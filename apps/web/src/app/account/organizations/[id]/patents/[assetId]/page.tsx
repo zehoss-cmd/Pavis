@@ -1,3 +1,6 @@
+import { AssetActivity,AssetViewRecorder } from '@/components/asset-activity';
+import { LastAssetSaveValue } from '@/components/last-asset-save';
+import type { LastAssetSave } from '@/lib/activity/asset-activity';
 import type { ReactNode } from 'react';
 import { WorkspacePageHeader } from '@/components/workspace-page-header';
 import { PatentStatus } from '../patent-status';
@@ -25,7 +28,7 @@ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export default async function PatentDetail({params,searchParams}:{params:Promise<{id:string;assetId:string}>;searchParams:Promise<{error?:string;saved?:string;from_family?:string | string[];family_q?:string | string[];family_page?:string | string[];return_family?:string | string[];product_page?:string|string[];return_list?:string|string[];return_quality?:string|string[]}>}) {
   const {id,assetId}=await params;
   if(!uuid.test(assetId)) notFound();
-  const {supabase,organization,canWrite,canReadValuation}=await patentAccess(id);
+  const {supabase,organization,canWrite,canReadValuation,canAudit}=await patentAccess(id);
   const [{data:asset,error},{data:families,error:familyError}]=await Promise.all([supabase.from('patent_assets').select('id,family_id,title,jurisdiction,application_number,publication_number,registration_number,rights_holder,inventors,filing_date,priority_date,legal_status,source,verified_date').eq('organization_id',id).eq('id',assetId).maybeSingle(),supabase.from('patent_families').select('id,name').eq('organization_id',id).order('name').limit(200)]);
   if(error || !asset) notFound();
   const item=asset as Asset,flags=await searchParams;
@@ -57,9 +60,10 @@ export default async function PatentDetail({params,searchParams}:{params:Promise
   const familyHref = item.family_id ? `/account/organizations/${id}/patents/families/${item.family_id}` : null;
   const returnFamilyId = familyReturn ? returnFamily : null;
   const {stage,steps} = patentLegalPath(item);
-  const [{data:events,error:eventError},neighborResult] = await Promise.all([supabase.from('patent_legal_events')
+  const auditRef={org:id,kind:'patent' as const,asset:assetId};
+  const [{data:events,error:eventError},neighborResult,lastSave] = await Promise.all([supabase.from('patent_legal_events')
     .select('id,event_date,legal_status').eq('organization_id',id).eq('asset_id',assetId)
-    .order('event_date',{ascending:false}).order('id',{ascending:false}).limit(3),reviewRows]);
+    .order('event_date',{ascending:false}).order('id',{ascending:false}).limit(3),reviewRows,supabase.rpc('asset_last_saved',{p_org:id,p_kind:auditRef.kind,p_asset:assetId}).maybeSingle()]);
   const neighbors=reviewSearch && reviewWindow && neighborResult?.data && !neighborResult.error
     ? patentReviewNeighbors(neighborResult.data,assetId,reviewSearch.page,reviewWindow.start) : null;
 
@@ -73,7 +77,8 @@ export default async function PatentDetail({params,searchParams}:{params:Promise
     {id:'patent-history',label:'이력',content:<><h2>법적 상태 이력</h2>
       <p>등록된 법적 이벤트를 확인합니다. 이력과 현재 상태는 별도로 관리됩니다.</p>
       <Link href={eventsHref}>법적 상태 이력 보기</Link>
-      {canReadValuation && <p><Link href={recordHref + '/valuations'}>가치평가 이력</Link></p>}</>},
+      {canReadValuation && <p><Link href={recordHref + '/valuations'}>가치평가 이력</Link></p>}
+      {canAudit && <AssetActivity key={assetId} reference={auditRef}/>}</>},
   ];
   if(canWrite) tabs.push({id:'edit-patent',label:'편집',content:<>
     <h2>정보 수정</h2>{familyMissing ? <p role="alert">패밀리 목록을 불러오지 못해 편집할 수 없습니다.</p> :
@@ -88,6 +93,7 @@ export default async function PatentDetail({params,searchParams}:{params:Promise
   const initial = typeof flags.product_page === 'string' ? 'patent-relations' : 'patent-details';
 
   return <main className="ipf-record">
+    <AssetViewRecorder {...auditRef}/>
     <nav className="ipf-breadcrumb" aria-label="이전 화면">
       <Link href={listHref}>{reviewSearch ? '이전 특허 검색 결과로' : '특허 목록으로'}</Link>
       {fromQuality && <Link href={`/account/organizations/${id}/patents/quality${qualityQuery?`?${qualityQuery}`:''}`}>품질 점검으로 돌아가기</Link>}
@@ -105,9 +111,11 @@ export default async function PatentDetail({params,searchParams}:{params:Promise
           <div><dt>출원번호</dt><dd>{item.application_number || '미입력'}</dd></div>
           <div><dt>등록번호</dt><dd>{item.registration_number || '미입력'}</dd></div>
           <div><dt>출원일</dt><dd>{item.filing_date || '미입력'}</dd></div>
+          <div><dt>최종 수정</dt><dd><LastAssetSaveValue record={lastSave.data as LastAssetSave|null} failed={!!lastSave.error} canAudit={canAudit}/></dd></div>
           <div><dt>권리자</dt><dd>{item.rights_holder || '미입력'}</dd></div>
         </dl>
       </WorkspacePageHeader>
+      <p className="asset-activity-notice">이 상세 화면의 열람은 조직 관리자용 활동 이력에 기록됩니다.</p>
       <PatentRecordUtilities key={item.id} org={id} item={item} familyId={currentFamily?.id}/>
     </section>
     <section className="ipf-card ipf-path" aria-labelledby="patent-path-title">
