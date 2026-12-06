@@ -8,7 +8,7 @@ test('asset detail logs the two accounts independently and only the organization
  async function person(label:string){
   const client=createClient(url!,key!),email='asset-activity-'+randomUUID()+'@example.com',password='Qa9'+randomUUID();
   const auth=await client.auth.signUp({email,password});if(auth.error||!auth.data.user)throw auth.error??new Error('Test user missing');
-  const profile=await client.from('profiles').upsert({user_id:auth.data.user.id,display_name:label});if(profile.error)throw profile.error;
+  const profile=await client.from('profiles').insert({user_id:auth.data.user.id,display_name:label});if(profile.error)throw profile.error;
   return {client,email,password,id:auth.data.user.id};
  }
  const [admin,editor]=await Promise.all([person('감사 관리자'),person('특허 담당자')]);
