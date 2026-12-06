@@ -4,6 +4,7 @@ import { UnsavedChangesStatus } from '@/components/unsaved-changes-status';
 import { maxPatentImportKilobytes, patentImportFileError } from '@/lib/patents/import-file';
 import Link from '@/components/navigation-link';
 import { ImportPreview } from './import-preview';
+import type {PatentCsvRow} from '@/lib/patents/csv-import';
 import { groupImportIssues } from './import-review-issues';
 import { ImportErrors } from './import-errors';
 import { handleCsv } from './actions';
@@ -24,22 +25,25 @@ export function ImportFormView({org,handleAction,listHref}:{org:string;handleAct
  const [fileError,setFileError]=useState<string|null>(null);
  const [selectedFile,setSelectedFile]=useState<{name:string;size:number}|null>(null);
  const fileName=selectedFile?.name ?? '';
+ const [draft,setDraft]=useState<PatentCsvRow[]|null>(null);
  const [fileVersion,setFileVersion]=useState(0);
  const [state,action,pending]=useActionState(async (previous:LocalImportState,form:FormData):Promise<LocalImportState> => {
   const result=await handleAction(previous,form);
+  if(form.get('operation')==='review_rows'&&result.stage==='preview'&&result.editedReviewAccepted===true)setDraft(null);
   return {...result,reviewVersion:String(form.get('review_version'))};
  },initialImportState as LocalImportState);
- const [operation,setOperation]=useState<'preview'|'commit'>('preview');
+ const [operation,setOperation]=useState<'preview'|'review_rows'|'commit'>('preview');
  const errorRows=groupImportIssues(state.errors);
  const {registered,hasCurrentReview,canCommit}=importWorkflow(state,fileVersion);
  useEffect(()=>{
-  if(hasCurrentReview && !pending && operation==='preview') reviewHeading.current?.focus();
+  if(hasCurrentReview && !pending && operation!=='commit') reviewHeading.current?.focus();
  },[hasCurrentReview,pending,operation,state]);
  useEffect(()=>{
   if(registered && !pending) completionHeading.current?.focus();
  },[registered,pending]);
  const hasUnfinishedImport=!registered && (Boolean(fileName) || hasCurrentReview || pending);
  function changeFile(file?:File) {
+  setDraft(null);
   setResetMessage('');
   setDropError('');
   setReadyFile(Boolean(file));
@@ -97,10 +101,17 @@ export function ImportFormView({org,handleAction,listHref}:{org:string;handleAct
   <button type="button" className="asset-overview-link" disabled={pending} onClick={resetImport}>가져오기 초기화</button>
  </div>}
  {fileName && !fileError && state.stage==='preview' && state.reviewVersion!==String(fileVersion) && <p role="status">파일이 변경되었습니다. 등록하려면 선택한 파일을 다시 검토해 주세요.</p>}
- {state.stage==='preview' && state.reviewVersion===String(fileVersion) && !(pending&&operation==='preview') && <section><h2 ref={reviewHeading} className="asset-list-results" tabIndex={-1}>검토 결과</h2><p>{state.count ?? state.rows.length}건 · 오류 {state.errors.length}건{errorRows.size>0 && ` · 오류가 있는 데이터 행 ${errorRows.size}개`}</p><ImportPreview key={fileVersion} rows={state.rows} errors={state.errors} issues={errorRows}
-  chooseFile={chooseFile} pending={pending}/>{canCommit && <form action={action} onSubmit={()=>setOperation('commit')}><input type="hidden" name="organization" value={org}/><input type="hidden" name="operation" value="commit"/><input type="hidden" name="review_version" value={fileVersion}/><input type="hidden" name="rows" value={JSON.stringify(state.rows)}/><p><strong>{fileName}</strong> · 등록을 누르면 미리보기 필터로 가려진 행을 포함해 검토한 전체 {state.rows.length}건이 저장됩니다.</p><button type="submit" disabled={pending}>{pending&&operation==='commit'?'등록 중...':'확인 후 등록'}</button></form>}</section>}
+ {state.stage==='preview' && state.reviewVersion===String(fileVersion) && !(pending&&operation==='preview') && <section><h2 ref={reviewHeading} className="asset-list-results" tabIndex={-1}>검토 결과</h2><p>{state.count ?? state.rows.length}건 · 오류 {state.errors.length}건{errorRows.size>0 && ` · 오류가 있는 데이터 행 ${errorRows.size}개`}</p>{draft&&<p role="status">미리보기에서 수정했습니다. 아래 오류는 수정 전의 검토 결과입니다. 등록 전 다시 검토해 주세요.</p>}
+ <ImportPreview key={fileVersion} rows={draft??state.rows} errors={state.errors} issues={errorRows} locations={state.locations}
+  chooseFile={chooseFile} pending={pending} onEdit={(index,row)=>setDraft(current=>(current??state.rows).map((item,position)=>position===index?row:item))}/>
+ {(draft||state.errors.length>0)&&state.rows.length>0&&<form action={action} onSubmit={()=>setOperation('review_rows')}>
+  <input type="hidden" name="organization" value={org}/><input type="hidden" name="operation" value="review_rows"/>
+  <input type="hidden" name="review_version" value={fileVersion}/><input type="hidden" name="rows" value={JSON.stringify(draft??state.rows)}/>
+  <button type="submit" disabled={pending}>수정한 행 다시 검토</button>
+ </form>}
+ {canCommit&&!draft && <form action={action} onSubmit={()=>setOperation('commit')}><input type="hidden" name="organization" value={org}/><input type="hidden" name="operation" value="commit"/><input type="hidden" name="review_version" value={fileVersion}/><input type="hidden" name="rows" value={JSON.stringify(state.rows)}/><p><strong>{fileName}</strong> · 등록을 누르면 미리보기 필터로 가려진 행을 포함해 검토한 전체 {state.rows.length}건이 저장됩니다.</p><button type="submit" disabled={pending}>{pending&&operation==='commit'?'등록 중...':'확인 후 등록'}</button></form>}</section>}
  <UnsavedChangesStatus active={hasUnfinishedImport}/>
- {pending && <p role="status">{operation==='preview'?'파일을 검토하고 있습니다.':'특허를 등록하고 있습니다.'} 잠시만 기다려 주세요.</p>}
+ {pending && <p role="status">{operation==='preview'?'파일을 검토하고 있습니다.':operation==='review_rows'?'수정한 행과 중복 여부를 확인하고 있습니다.':'특허를 등록하고 있습니다.'} 잠시만 기다려 주세요.</p>}
  {state.stage==='error' && state.reviewVersion===String(fileVersion) && <ImportErrors key={fileVersion} errors={state.errors} chooseFile={chooseFile} pending={pending}/>}{registered && <section aria-label="특허 파일 등록 완료">
   <h2 ref={completionHeading} className="asset-list-results" tabIndex={-1}>등록 완료</h2>
   <p className="form-message" role="status">{state.count}건의 특허를 등록했습니다.</p>

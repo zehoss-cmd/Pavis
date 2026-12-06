@@ -1,0 +1,36 @@
+import {test,expect} from '@playwright/test';
+import {createClient} from '@supabase/supabase-js';
+import {randomUUID} from 'node:crypto';
+
+test('실제 등록 화면에서 제공처별 작성 내용을 남기며 외부 조회나 저장을 시작하지 않는다',async({page})=>{
+ const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+ if(url!=='http://127.0.0.1:54321'||!key)throw new Error('Requires disposable local Supabase');
+ const client=createClient(url,key),email='external-review-'+randomUUID()+'@example.com',password='Qa9'+randomUUID();
+ const signed=await client.auth.signUp({email,password});if(signed.error)throw signed.error;
+ const org=await client.rpc('create_organization',{org_name:'External lookup QA'});if(org.error)throw org.error;
+ await page.goto('/login');
+ await page.getByLabel('Email address').fill(email);
+ await page.getByLabel('Password',{exact:true}).fill(password);
+ await page.getByRole('button',{name:'Sign in'}).click();
+ await expect(page).toHaveURL(/\/account$/);
+ await page.goto('/account/organizations/'+org.data+'/patents/external');
+ const provider=page.getByLabel('데이터 제공처');
+ await provider.selectOption('kipris');
+ const kr=page.getByRole('region',{name:'KIPRISPlus 조회'});
+ await kr.getByLabel('한국 출원번호').fill('KR 10-2005-0050026');
+ await expect(kr.getByText('조회에 사용할 번호:',{exact:false})).toContainText('1020050050026');
+ await kr.getByRole('button',{name:'입력한 번호로 직접 등록'}).click();
+ await kr.getByLabel('발명의 명칭').fill('아직 저장하지 않은 한국 레코드');
+ await provider.selectOption('google');
+ const gs=page.getByRole('region',{name:'Google Patents 공개 데이터 조회'});
+ await gs.getByRole('textbox',{name:'공개번호',exact:true}).fill('US7650331B1');
+ await gs.getByRole('button',{name:'입력한 번호로 직접 등록'}).click();
+ await gs.getByLabel('발명의 명칭').fill('아직 저장하지 않은 미국 레코드');
+ await provider.selectOption('kipris');
+ await expect(kr.getByLabel('발명의 명칭')).toHaveValue('아직 저장하지 않은 한국 레코드');
+ await provider.selectOption('google');
+ await expect(gs.getByLabel('발명의 명칭')).toHaveValue('아직 저장하지 않은 미국 레코드');
+ const assets=await client.from('patent_assets').select('id',{count:'exact',head:true}).eq('organization_id',org.data);
+ if(assets.error)throw assets.error;
+ expect(assets.count).toBe(0);
+});

@@ -1,0 +1,41 @@
+import {randomUUID} from 'node:crypto';
+import {test,expect} from '@playwright/test';
+import {createClient} from '@supabase/supabase-js';
+
+test('organization administrator filters, reviews, and commits member or invitation changes',async({page})=>{
+ const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+ if(url!=='http://127.0.0.1:54321'||!key)throw new Error('Requires disposable local Supabase');
+ const admin=createClient(url,key),member=createClient(url,key),email='member-admin-'+randomUUID()+'@example.com',
+  memberEmail='changed-member-'+randomUUID()+'@example.com',inviteEmail='pending-member-'+randomUUID()+'@example.com',password='Qa9'+randomUUID();
+ const [a,m]=await Promise.all([admin.auth.signUp({email,password}),member.auth.signUp({email:memberEmail,password})]);
+ if(a.error||m.error)throw a.error??m.error;
+ const org=await admin.rpc('create_organization',{org_name:'구성원 검토 테스트'});if(org.error)throw org.error;
+ const id=org.data;
+ const invite=await admin.rpc('create_organization_invitation',{p_org:id,p_email:memberEmail,p_role:'viewer'});if(invite.error)throw invite.error;
+ const joined=await member.rpc('accept_organization_invitation',{p_invite:invite.data});if(joined.error)throw joined.error;
+ const pending=await admin.rpc('create_organization_invitation',{p_org:id,p_email:inviteEmail,p_role:'ip_manager'});if(pending.error)throw pending.error;
+ await page.goto('/login');await page.getByLabel('Email address').fill(email);await page.getByLabel('Password',{exact:true}).fill(password);
+ await page.getByRole('button',{name:'Sign in'}).click();await expect(page).toHaveURL(/\/account$/);
+ await page.goto('/account/organizations/'+id);
+ await page.getByRole('searchbox',{name:'구성원 이메일 검색'}).fill('Changed-Member');
+ const row=page.getByRole('form',{name:memberEmail+' 권한 편집'});
+ await expect(row.getByRole('button',{name:'변경 저장'})).toBeDisabled();
+ await row.locator('select[name=role]').selectOption('analyst');
+ await row.getByRole('button',{name:'변경 저장'}).click();
+ const change=page.getByRole('dialog',{name:'변경 저장 확인'});
+ await expect(change).toContainText('조회자 → 평가 담당자');
+ await change.getByRole('button',{name:'변경 저장'}).click();
+ await expect(page).toHaveURL(/updated=1/);
+ await expect(row.getByText('현재: 평가 담당자 · 활성')).toBeVisible();
+ await page.getByRole('combobox',{name:'초대 상태 필터'}).selectOption('pending');
+ const invitations=page.getByRole('region',{name:'초대 현황'});
+ await expect(invitations.getByRole('listitem')).toHaveCount(1);
+ await expect(invitations.getByText('(한국 시간)',{exact:false})).toBeVisible();
+ await invitations.getByRole('button',{name:'초대 취소',exact:true}).click();
+ const cancel=page.getByRole('dialog',{name:'초대 취소 확인'});
+ await expect(cancel).toContainText(inviteEmail);
+ await cancel.getByRole('button',{name:'초대 취소',exact:true}).click();
+ await expect(page).toHaveURL(/revoked=1/);
+ const saved=await admin.rpc('list_organization_invitations',{p_org:id});
+ expect(saved.data?.find((item:{id:string;status:string})=>item.id===pending.data)?.status).toBe('revoked');
+});

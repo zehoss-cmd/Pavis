@@ -1,3 +1,4 @@
+import './import-workspace.css';
 import {maxCsvRows,maxPatentImportKilobytes} from '@/lib/patents/import-file';
 import {DownloadButton} from '@/components/download-button';
 import {notFound} from 'next/navigation';

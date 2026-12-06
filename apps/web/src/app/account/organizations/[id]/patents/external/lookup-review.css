@@ -1,0 +1,7 @@
+.pavis-external-review { padding:12px; margin-block:16px; border:1px solid #cad7e6; border-radius:6px; background:#f8fbff; }
+.pavis-external-mapping { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:4px 12px; }
+.pavis-external-mapping > div { padding:3px; border-bottom:1px solid #dbe5ef; overflow-wrap:anywhere; }
+.pavis-external-mapping dt { font-weight:650; }
+.pavis-external-mapping dd { padding:3px 0; margin:0; }
+.pavis-external-exact { overflow-wrap:anywhere; }
+.pavis-external-provider-note { margin:4px 0; }

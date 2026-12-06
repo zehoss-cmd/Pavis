@@ -1,0 +1,11 @@
+.workspace { margin-block:1rem; }
+.filters,.fields {display:flex;flex-wrap:wrap;gap:.4rem .7rem;align-items:end;}
+.filters>label,.fields>label {flex:1 1 9rem;min-width:0;}
+.workspace :is(form.member,.invitations form) {margin:0;gap:.25rem;}
+.workspace form.member.member {border-top:1px solid #dde8f1;padding:3px;margin:.5rem 0;overflow-wrap:anywhere;}
+.member p {margin:.15rem 0;}
+.workspace :is(.filters,.member,.invitations) button {width:fit-content;padding:3px .4rem;font:inherit;}
+.workspace button:disabled {opacity:.62;cursor:not-allowed;}
+.invitations {margin:.5rem 0;padding:0;list-style:none;font-size:calc(1em - 2pt);}
+.workspace .invitations li {display:grid;gap:.25rem;padding:3px;border-top:1px solid #dde8f1;overflow-wrap:anywhere;}
+.warning {color:#914223;}

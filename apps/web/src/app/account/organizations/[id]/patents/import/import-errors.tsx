@@ -11,7 +11,7 @@ export function ImportErrors({errors,chooseFile,pending,rowAnchor,onRowLink,head
 }) {
  const categories=categorizeImportIssues(errors);
  const [category,setCategory]=useState<keyof typeof categories>('all');
- const categoryLabels={all:'전체 오류',rows:'행 오류',file:'파일·기타 오류'};
+ const categoryLabels={all:'전체 오류',rows:'행 오류',file:'파일·기타 오류',required:'필수 입력·국가 형식',dated:'날짜·법적 상태',duplicate:'중복 출원번호',other:'기타 행 오류'};
  const report=errors.join('\n');
  const [manualCopy,setManualCopy]=useState(false);
  const manualField=useRef<HTMLTextAreaElement>(null);
@@ -67,6 +67,6 @@ export function ImportErrors({errors,chooseFile,pending,rowAnchor,onRowLink,head
   <p role="status">{copyStatus}</p>
   {manualCopy && <label>복사용 오류 목록<textarea ref={manualField} readOnly rows={5}
    value={report} onFocus={event=>event.currentTarget.select()}/></label>}
-  <p>원본을 수정한 뒤 파일을 다시 선택하고 검토해 주세요. 데이터 순번은 제목 행과 빈 행을 제외한 순서입니다. 오류에 셀 주소가 표시되면 원본 파일에서 해당 셀을 찾아 수정하세요.</p>
+  <p>{rowAnchor&&categories.rows.some(item=>item.row!==null&&rowAnchor(item.row))?'미리보기에서 행을 수정하거나 원본을 고쳐 다시 선택해 주세요.':'원본을 수정한 뒤 파일을 다시 선택하고 검토해 주세요.'} 데이터 순번은 제목 행과 빈 행을 제외한 순서입니다. 오류의 원본 위치를 참고할 수 있습니다.</p>
  </div>;
 }

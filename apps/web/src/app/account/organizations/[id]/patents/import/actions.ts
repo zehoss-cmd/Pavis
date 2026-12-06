@@ -43,10 +43,37 @@ export async function previewCsv(_state:ImportState,form:FormData):Promise<Impor
     try {text=new TextDecoder('utf-8',{fatal:true}).decode(buffer);} catch {return fail('UTF-8 형식으로 저장된 CSV 파일을 사용해 주세요.');}
     parsed=parsePatentCsv(text);
   }
-  if(parsed.errors.length) return {stage:'preview',rows:[],errors:parsed.errors,count:parsed.rows.length};
   if(Buffer.byteLength(JSON.stringify(parsed.rows),'utf8')>maxCsvBytes*2) return fail('검토할 내용이 너무 큽니다. 파일을 나누어 가져와 주세요.');
+  // A structural parser failure has no rows; keep only recovered records with ordinary row-level issues.
+  if(parsed.errors.length)return {stage:'preview',rows:parsed.rows,locations:parsed.locations,errors:parsed.errors,count:parsed.rows.length};
   try {return {stage:'preview',rows:parsed.rows,locations:parsed.locations,errors:await duplicateErrors(context.supabase,context.org,parsed.rows,parsed.locations)};}
   catch {return fail('중복 여부를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.');}
+}
+function trustedLocations(state:ImportState,length:number) {
+ return state?.stage==='preview' && Array.isArray(state.locations) && state.locations.length===length
+  ? state.locations.map(location=>typeof location==='string' && /^(CSV 레코드 마지막 줄 [1-9]\d{0,5}|XLSX [1-9]\d{0,5}행)$/.test(location)?location:'')
+  : undefined;
+}
+function decorateLocations(errors:string[],locations:readonly string[]|undefined) {
+ return locations?errors.map(error=>error.replace(/데이터 (\d+)번/g,(_,index)=>importRowLabel(Number(index)-1,locations))):errors;
+}
+export async function reviewEditedRows(state:ImportState,form:FormData):Promise<ImportState> {
+ const context=await access(form);
+ if(!context)return fail('특허를 등록할 권한이 없습니다.');
+ if(state?.stage!=='preview'||!Array.isArray(state.rows)||!state.rows.length)return fail('원본 파일을 먼저 검토해 주세요.');
+ const payload=form.get('rows');
+ const rejected=(message:string):ImportState=>({...state,errors:[message],editedReviewAccepted:false});
+ if(typeof payload!=='string'||Buffer.byteLength(payload,'utf8')>maxCsvBytes*2)return rejected('수정한 데이터가 너무 큽니다. 수정 범위를 줄이거나 파일을 나누어 주세요.');
+ let input:unknown;
+ try{input=JSON.parse(payload);}catch{return rejected('수정한 데이터를 읽을 수 없습니다. 다시 검토해 주세요.');}
+ if(!Array.isArray(input)||input.length!==state.rows.length)return rejected('데이터 행 수가 변경되었습니다. 원본 파일을 다시 검토해 주세요.');
+ const parsed=validateRows(input);
+ if(parsed.rows.length!==input.length)return rejected('일부 행의 형식이 변경되었습니다. 원본 파일을 다시 검토해 주세요.');
+ const locations=trustedLocations(state,parsed.rows.length);
+ const response={stage:'preview' as const,rows:parsed.rows,locations,count:parsed.rows.length,editedReviewAccepted:true};
+ if(parsed.errors.length)return {...response,errors:decorateLocations(parsed.errors,locations)};
+ try{return {...response,errors:await duplicateErrors(context.supabase,context.org,parsed.rows,locations)};}
+ catch{return {...response,errors:['중복 여부를 확인하지 못했습니다. 잠시 후 다시 검토해 주세요.']};}
 }
 export async function commitCsv(state:ImportState,form:FormData):Promise<ImportState> {
   const context=await access(form);
@@ -57,10 +84,7 @@ export async function commitCsv(state:ImportState,form:FormData):Promise<ImportS
   const parsed=validateRows(input);
   if(parsed.errors.length) return {stage:'error',rows:[],errors:parsed.errors};
   // Preview metadata is client-carried and used only for error labels.
-  const locations=state?.stage==='preview' && Array.isArray(state.locations)
-    && state.locations.length===parsed.rows.length && JSON.stringify(state.rows)===payload
-    ? state.locations.map(location=>typeof location==='string' && /^(CSV 레코드 마지막 줄 [1-9]\d{0,5}|XLSX [1-9]\d{0,5}행)$/.test(location)?location:'')
-    : undefined;
+  const locations=state?.stage==='preview' && JSON.stringify(state.rows)===payload?trustedLocations(state,parsed.rows.length):undefined;
   const findDuplicates=()=>duplicateErrors(context.supabase,context.org,parsed.rows,locations);
   try {
     const duplicates=await findDuplicates();
@@ -77,5 +101,8 @@ export async function commitCsv(state:ImportState,form:FormData):Promise<ImportS
   return {stage:'success',rows:[],errors:[],count:records.length};
 }
 export async function handleCsv(state:ImportState,form:FormData):Promise<ImportState> {
-  return form.get('operation')==='commit' ? commitCsv(state,form) : previewCsv(state,form);
+  const operation=form.get('operation');
+  if(operation==='commit')return commitCsv(state,form);
+  if(operation==='review_rows')return reviewEditedRows(state,form);
+  return previewCsv(state,form);
 }

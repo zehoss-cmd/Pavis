@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import type { DraftFormState } from '../valuations/draft-form-state';
 import { portfolioListReturn } from '@/domain/portfolios/list';
-import { parsePortfolioPage, parsePortfolioAssetQuery,portfolioPageQuery } from '@/lib/portfolios/pagination';
+import { parsePortfolioPage, parsePortfolioAssetQuery,portfolioChoiceField,portfolioPageQuery } from '@/lib/portfolios/pagination';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const read=(form:FormData,key:string)=>String(form.get(key)||'').trim();
 const base=(org:string)=>`/account/organizations/${org}/portfolios`;
@@ -26,7 +26,7 @@ export async function changeAssignment(form:FormData) {
   const org=read(form,'organization'),portfolio=read(form,'portfolio'),asset=read(form,'asset'),operation=read(form,'operation');
   if(!uuid.test(org)||!uuid.test(portfolio)||!uuid.test(asset)||!['add','remove'].includes(operation)) redirect('/account');
   const url=`${base(org)}/${portfolio}`, page=parsePortfolioPage(read(form,'page')), supabase=await client();
-  const detailQuery=portfolioPageQuery(page,parsePortfolioAssetQuery(read(form,'asset_query')),parsePortfolioPage(read(form,'choice_page')),portfolioListReturn(read(form,'return_portfolios'))).slice(1);
+  const detailQuery=portfolioPageQuery(page,parsePortfolioAssetQuery(read(form,'asset_query')),parsePortfolioPage(read(form,'choice_page')),portfolioListReturn(read(form,'return_portfolios')),portfolioChoiceField(read(form,'asset_field'))).slice(1);
   const context=detailQuery?'&'+detailQuery:'';
   const result=operation==='add' ? await supabase.from('patent_portfolio_assets').insert({organization_id:org,portfolio_id:portfolio,asset_id:asset}).select('id').single() : await supabase.from('patent_portfolio_assets').delete().eq('organization_id',org).eq('portfolio_id',portfolio).eq('asset_id',asset).select('id').maybeSingle();
   if(result.error||!result.data) redirect(`${url}?error=${result.error?.code==='23505'?'duplicate':'save'}${context}`);

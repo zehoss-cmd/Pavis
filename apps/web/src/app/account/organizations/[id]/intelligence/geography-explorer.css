@@ -1,0 +1,13 @@
+.pavis-geo-filters,.pavis-geo-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end; margin-block:8px; }
+.pavis-geo-filters label { display:grid; flex:1 1 12rem; gap:3px; min-width:0; }
+.pavis-geo-filters input,.pavis-geo-filters select,.pavis-geo-filters button,.pavis-geo-actions button,.pavis-geo-comparison button {
+ font:inherit; min-height:32px; padding:3px; border:1px solid #a6bad0; border-radius:4px; background:#fff; color:#233f62;
+}
+.patent-map-countries .pavis-geo-filters .pavis-geo-clear { width:auto; padding:3px; min-height:32px; }
+.pavis-geo-actions button:disabled { opacity:.55; }
+.pavis-geo-comparison { grid-column:1/-1; padding:16px; }
+.pavis-geo-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:8px; }
+.pavis-geo-cards article { padding:8px; border:1px solid #cfdbeb; border-radius:6px; }
+.pavis-geo-cards dl { display:grid; gap:3px; }
+.pavis-geo-cards dl div { display:flex; justify-content:space-between; flex-wrap:wrap; gap:3px; }
+.pavis-geo-cards dd { margin:0; }

@@ -23,8 +23,9 @@ import { patentAccess } from '@/lib/patents/access';
 import { familyReturnQuery, savedFamilyContext } from '@/lib/patents/family-search';
 import { AssetForm,type Asset,type Family } from '../form';
 import { LinkedProducts } from './linked-products';
+import { LinkedPortfolios } from './linked-portfolios';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export default async function PatentDetail({params,searchParams}:{params:Promise<{id:string;assetId:string}>;searchParams:Promise<{error?:string;saved?:string;from_family?:string | string[];family_q?:string | string[];family_page?:string | string[];return_family?:string | string[];product_page?:string|string[];return_list?:string|string[];return_quality?:string|string[];from_portfolio?:string|string[];portfolio_origin?:string|string[]}>}) {
+export default async function PatentDetail({params,searchParams}:{params:Promise<{id:string;assetId:string}>;searchParams:Promise<{error?:string;saved?:string;from_family?:string | string[];family_q?:string | string[];family_page?:string | string[];return_family?:string | string[];product_page?:string|string[];linked_portfolio_page?:string|string[];return_list?:string|string[];return_quality?:string|string[];from_portfolio?:string|string[];portfolio_origin?:string|string[]}>}) {
   const {id,assetId}=await params;
   if(!uuid.test(assetId)) notFound();
   const {supabase,organization,canWrite,canReadValuation}=await patentAccess(id);
@@ -74,12 +75,15 @@ export default async function PatentDetail({params,searchParams}:{params:Promise
     ? patentReviewNeighbors(neighborResult.data,assetId,reviewSearch.page,reviewWindow.start) : null;
 
   const tabs: {id:string;label:string;content:ReactNode}[] = [
-    {id:'patent-details',label:'상세',content:<PatentAssetSummary key={item.id} item={item} eventsHref={eventsHref} canEdit={canWrite && !familyMissing}/>},
+    {id:'patent-details',label:'상세',content:<PatentAssetSummary key={item.id} item={item} eventsHref={eventsHref} asOf={new Date().getTime()} canEdit={canWrite && !familyMissing}/>},
     {id:'patent-documents',label:'문서',content:<><h2>문서</h2><p>현재 특허 레코드에는 문서 첨부와 미리보기 기능이 연결되어 있지 않습니다.</p></>},
     {id:'patent-family',label:'패밀리',content:<><h2>연결된 특허 패밀리</h2>
       {familyMissing ? <p role="alert">패밀리 목록을 불러오지 못했습니다.</p> :
         familyHref ? <Link href={familyHref}>{currentFamily?.name || '연결된 패밀리 보기'}</Link> : <p>연결된 특허 패밀리가 없습니다.</p>}</>},
-    {id:'patent-relations',label:'관계',content:<LinkedProducts organization={id} asset={assetId} supabase={supabase} context={flags}/>},
+    {id:'patent-relations',label:'관계',content:<>
+     <LinkedProducts organization={id} asset={assetId} supabase={supabase} context={flags} canonicalContext={context}/>
+     <LinkedPortfolios organization={id} asset={assetId} supabase={supabase} requested={flags.linked_portfolio_page} productPage={flags.product_page} context={context}/>
+    </>},
     {id:'patent-history',label:'이력',content:<><h2>법적 상태 이력</h2>
       <p>등록된 법적 이벤트를 확인합니다. 이력과 현재 상태는 별도로 관리됩니다.</p>
       <Link href={eventsHref}>법적 상태 이력 보기</Link>
@@ -95,7 +99,7 @@ export default async function PatentDetail({params,searchParams}:{params:Promise
       <ConfirmSubmit message={`특허 “${item.title}”을 삭제할까요? 삭제 후 30일 동안 휴지통에서 복구할 수 있습니다. 연결된 기록이 있으면 삭제가 제한됩니다. 확정된 가치평가가 있는 특허는 삭제할 수 없습니다.`}>특허 삭제</ConfirmSubmit>
     </form></div>
   </>});
-  const initial = typeof flags.product_page === 'string' ? 'patent-relations' : 'patent-details';
+  const initial = typeof flags.product_page === 'string'||typeof flags.linked_portfolio_page==='string' ? 'patent-relations' : 'patent-details';
 
   return <main className="ipf-record">
     <nav className="ipf-breadcrumb" aria-label="이전 화면">
@@ -131,7 +135,7 @@ export default async function PatentDetail({params,searchParams}:{params:Promise
     {flags.saved && <p className="form-message" role="status">특허 정보를 저장했습니다.</p>}
     {flags.error && <p className="form-message" role="alert">{flags.error==='duplicate' ? '같은 국가에 동일한 출원번호가 이미 등록되어 있습니다.' : flags.error==='linked' ? '포트폴리오, 제품, 법적 상태 이력 또는 가치평가에 연결된 특허입니다. 연결을 확인해 주세요. 확정된 가치평가가 있는 특허는 삭제할 수 없습니다.' : '작업을 완료하지 못했습니다. 입력 내용과 권한을 확인해 주세요.'}</p>}
     <div className="ipf-columns">
-      <PatentRecordTabs tabs={tabs} initial={initial}/>
+      <PatentRecordTabs tabs={tabs} initial={initial} recordHref={recordHref}/>
       <aside className="ipf-sidebar" aria-label="대표 도면 및 활동">
         <section className="ipf-card"><h2>대표 도면</h2><div className="ipf-side-body"><p>현재 특허 레코드에는 대표 도면 기능이 연결되어 있지 않습니다.</p></div></section>
         <section className="ipf-card"><h2>활동</h2><div className="ipf-side-body">
