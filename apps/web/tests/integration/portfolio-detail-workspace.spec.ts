@@ -27,8 +27,10 @@ test('portfolio detail normalizes candidate filing number and never detaches unt
  await search.getByLabel('검색 기준').selectOption('application_number');
  await search.getByRole('searchbox').fill('1020260000042');
  await search.getByRole('button',{name:'특허 검색'}).click();
- await expect(page.getByLabel('연결할 특허',{exact:true}).locator('option',{hasText:/번호로만 찾는 후보/})).toHaveCount(1);
- await page.getByLabel('연결할 특허',{exact:true}).selectOption(target.id);
+ await expect(page).toHaveURL(url=>url.searchParams.get('asset_field')==='application_number'&&url.searchParams.get('asset_query')==='1020260000042');
+ const candidates=page.getByRole('combobox',{name:'연결할 특허',exact:true});
+ await expect(candidates.locator('option[value="'+target.id+'"]')).toHaveText(/번호로만 찾는 후보/);
+ await candidates.selectOption(target.id);
  await page.getByRole('button',{name:'특허 연결',exact:true}).click();
  await expect(page.getByLabel('연결된 특허 집계')).toContainText('총 26건');
  await expect(search.getByLabel('검색 기준')).toHaveValue('application_number');
