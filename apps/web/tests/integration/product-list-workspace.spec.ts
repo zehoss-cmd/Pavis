@@ -40,6 +40,6 @@ test('organization product list filters inclusive launch bounds and preserves ta
  await page.goto(path+'?launch_year=2024&view=table');
  await expect(page.getByLabel('출시 시작연도')).toHaveValue('2024');
  await expect(page.getByLabel('출시 종료연도')).toHaveValue('2024');
- await expect(table.getByRole('link',{name:'예시 제품 종료'})).toBeVisible();
- await expect(table.getByRole('link',{name:'예시 제품 시작'})).toHaveCount(0);
+ await expect(table.getByRole('link',{name:'예시 제품 종료',exact:true})).toBeVisible();
+ await expect(table.getByRole('link',{name:'예시 제품 시작',exact:true})).toHaveCount(0);
 });
