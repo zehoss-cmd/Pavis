@@ -1,0 +1,17 @@
+.workspace .follow-workspace{overflow-wrap:anywhere}
+.workspace .follow-workspace .follow-panel{padding:3px;min-width:0;border:1px solid #ccddec;border-radius:6px;background:#f7fbff}
+.workspace .follow-workspace :is(.follow-counts,.follow-fields){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:.45rem}
+.workspace .follow-workspace .follow-counts{margin:.7rem 0}
+.workspace .follow-workspace .follow-counts a{display:flex;gap:.35rem;flex-wrap:wrap;align-items:center;min-height:44px}
+.workspace .follow-workspace .follow-counts a[aria-current=page]{border-color:#456e9c;background:#e2eefa}
+.workspace .follow-workspace :is(.follow-actions,.follow-pagination,.follow-heading,.follow-filter){display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:.45rem .8rem}
+.workspace .workspace-content .auth-card.follow-workspace form{max-width:none;margin:.4rem 0;gap:.35rem}
+.workspace .workspace-content .auth-card.follow-workspace :is(input:not([type=hidden]),select){padding:3px;box-sizing:border-box;min-width:0}
+.workspace .follow-workspace :is(button,summary){min-height:44px}
+.workspace .follow-workspace summary{cursor:pointer;align-content:center}
+.workspace .follow-workspace .follow-filter label{min-width:min(100%,9rem)}
+.workspace .follow-workspace .follow-items{padding:0;list-style:none;display:grid;gap:.55rem}
+.workspace .follow-workspace .follow-heading h3,.workspace .follow-workspace .follow-items p{margin:.2rem 0}
+.workspace .follow-workspace .follow-heading span{color:#315974;font-size:.85rem}
+.workspace .follow-workspace .follow-heading span[data-late=true]{color:#8b3e1e;font-weight:700}
+.workspace .follow-workspace .follow-actions details{width:100%}

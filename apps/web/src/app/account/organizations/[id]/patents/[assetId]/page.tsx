@@ -82,7 +82,7 @@ export default async function PatentDetail({params,searchParams}:{params:Promise
       <input type="hidden" name="return_context" value={context}/>
       <input type="hidden" name="organization" value={id}/>
       <input type="hidden" name="asset" value={item.id}/>
-      <ConfirmSubmit message={`특허 “${item.title}”을 삭제할까요? 삭제 후 30일 동안 휴지통에서 복구할 수 있습니다. 연결된 기록이 있으면 삭제가 제한됩니다. 확정된 가치평가가 있는 특허는 삭제할 수 없습니다.`}>특허 삭제</ConfirmSubmit>
+      <ConfirmSubmit message={`특허 “${item.title}”을 삭제할까요? 삭제 후 30일 동안 휴지통에서 복구할 수 있습니다. 후속 업무 등 연결된 기록이 있으면 삭제가 제한됩니다. 확정된 가치평가가 있는 특허는 삭제할 수 없습니다.`}>특허 삭제</ConfirmSubmit>
     </form></div>
   </>});
   const initial = typeof flags.product_page === 'string' ? 'patent-relations' : 'patent-details';
@@ -98,7 +98,7 @@ export default async function PatentDetail({params,searchParams}:{params:Promise
     <section className="ipf-highlight" aria-label="특허 하이라이트">
       <WorkspacePageHeader kind="patent" context={`${organization.name} / 특허`} title={item.title}
         actions={<>{canWrite && !familyMissing && <a className="record-primary" href="#edit-patent">정보 수정</a>}
-          <PatentPrintButton/>{canWrite && <Link className="ipf-button" href={recordHref + '/marketplace'} prefetch={false}>거래 게시물 관리</Link>}</>}>
+          <PatentPrintButton/><Link className="ipf-button" href={recordHref+'/follow-up'} prefetch={false}>후속 업무</Link>{canWrite && <Link className="ipf-button" href={recordHref + '/marketplace'} prefetch={false}>거래 게시물 관리</Link>}</>}>
         <dl className="ipf-highlight-fields">
           <div><dt>관할</dt><dd>{item.jurisdiction || '미입력'}</dd></div>
           <div><dt>법적 상태</dt><dd><PatentStatus value={item.legal_status}/></dd></div>
@@ -118,7 +118,7 @@ export default async function PatentDetail({params,searchParams}:{params:Promise
       {!stage && <p>현재 단계가 확인되지 않았습니다.</p>}
     </section>
     {flags.saved && <p className="form-message" role="status">특허 정보를 저장했습니다.</p>}
-    {flags.error && <p className="form-message" role="alert">{flags.error==='duplicate' ? '같은 국가에 동일한 출원번호가 이미 등록되어 있습니다.' : flags.error==='linked' ? '포트폴리오, 제품, 법적 상태 이력 또는 가치평가에 연결된 특허입니다. 연결을 확인해 주세요. 확정된 가치평가가 있는 특허는 삭제할 수 없습니다.' : '작업을 완료하지 못했습니다. 입력 내용과 권한을 확인해 주세요.'}</p>}
+    {flags.error && <p className="form-message" role="alert">{flags.error==='duplicate' ? '같은 국가에 동일한 출원번호가 이미 등록되어 있습니다.' : flags.error==='linked' ? '후속 업무, 포트폴리오, 제품, 법적 상태 이력 또는 가치평가에 연결된 특허입니다. 연결을 확인해 주세요. 확정된 가치평가가 있는 특허는 삭제할 수 없습니다.' : '작업을 완료하지 못했습니다. 입력 내용과 권한을 확인해 주세요.'}</p>}
     <div className="ipf-columns">
       <PatentRecordTabs tabs={tabs} initial={initial}/>
       <aside className="ipf-sidebar" aria-label="대표 도면 및 활동">
