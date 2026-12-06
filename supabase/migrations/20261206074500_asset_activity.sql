@@ -23,7 +23,7 @@ create unique index asset_activity_view_minute on private.asset_activity(organiz
 create function private.capture_asset_activity() returns trigger
 language plpgsql security definer set search_path='' as $$
 declare
- kind text:=case tg_table_name when 'patent_assets' then 'patent' else 'product' end;
+ v_kind text:=case tg_table_name when 'patent_assets' then 'patent' else 'product' end;
  actor uuid:=auth.uid();
  row_data jsonb;
  previous_data jsonb;
@@ -35,20 +35,20 @@ begin
  elsif tg_op='INSERT' then
   row_data:=to_jsonb(new);
   event:=case when exists(select 1 from private.registry_recycle_bin b
-   where b.organization_id=new.organization_id and b.record_id=new.id and b.kind=case kind when 'patent' then 'asset' else 'product' end)
+   where b.organization_id=new.organization_id and b.record_id=new.id and b.kind=case v_kind when 'patent' then 'asset' else 'product' end)
    then 'restored' else 'created' end;
  else
   row_data:=to_jsonb(new); previous_data:=to_jsonb(old); event:='saved';
   -- Explicit allowlists: ignore revision bumps, generated columns and true no-op saves.
   select array_agg(f order by idx) into fields
-   from unnest(case kind when 'patent' then
+   from unnest(case v_kind when 'patent' then
      array['title','jurisdiction','family_id','application_number','publication_number','registration_number','rights_holder','inventors','filing_date','priority_date','legal_status','source','verified_date']
      else array['name','launch_year','revenue_year','revenue_amount','revenue_currency'] end) with ordinality as candidates(f,idx)
    where (row_data->f) is distinct from (previous_data->f);
   if fields is null then return null; end if;
  end if;
  insert into private.asset_activity(organization_id,asset_kind,asset_id,event_kind,actor_id,actor_label,changed_fields)
- values((row_data->>'organization_id')::uuid,kind,(row_data->>'id')::uuid,event,actor,
+ values((row_data->>'organization_id')::uuid,v_kind,(row_data->>'id')::uuid,event,actor,
         (select p.display_name from public.profiles p where p.user_id=actor),coalesce(fields,'{}'));
  return null;
 end $$;
