@@ -524,3 +524,5 @@
 .workspace .workspace-content .auth-card .patent-event-filter label{flex:1 1 10rem;min-width:0;margin:0}
 .workspace .workspace-content .auth-card .patent-event-filter select{width:100%;min-height:max(38px,2.375rem);padding-block:3px;font-size:.875rem}
 .workspace .workspace-content .auth-card .patent-event-filter button{width:auto;margin:0}
+
+.workspace .patent-registration .auth-card .reg-privacy-note{padding:3px;border:1px solid #c7d9eb;border-radius:5px;background:#f4f8fc;color:#234969;overflow-wrap:anywhere}
