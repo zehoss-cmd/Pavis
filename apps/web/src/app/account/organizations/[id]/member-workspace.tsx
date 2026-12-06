@@ -13,6 +13,7 @@ type Mutation=(data:FormData)=>void|Promise<void>;
 const roleOptions=Object.entries(memberRoles);
 const memberStateOptions=Object.entries(memberStatuses);
 const invitationOptions=Object.entries(invitationStatuses);
+const compactField={padding:'3px',minWidth:0,font:'inherit'};
 const rowRevision=(member:Member)=>[member.user_id,member.role,member.status].join(':');
 
 export function MemberWorkspace({org,account,members,save}:{org:string;account:string;members:Member[];save:Mutation}){
@@ -25,10 +26,10 @@ export function MemberWorkspace({org,account,members,save}:{org:string;account:s
   <h2 id="member-directory-title">구성원 관리</h2>
   <p>조직 관리자만 확인하고 변경할 수 있습니다.</p>
   <div className={styles.filters} role="group" aria-label="구성원 검색 조건">
-   <label>구성원 이메일 검색<input type="search" value={query} onChange={e=>setQuery(e.target.value)} maxLength={254}/></label>
-   <label>구성원 역할 필터<select value={role} onChange={e=>setRole(e.target.value)}><option value="">전체 역할</option>
+   <label>구성원 이메일 검색<input type="search" style={compactField} value={query} onChange={e=>setQuery(e.target.value)} maxLength={254}/></label>
+   <label>구성원 역할 필터<select style={compactField} value={role} onChange={e=>setRole(e.target.value)}><option value="">전체 역할</option>
     {roleOptions.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
-   <label>구성원 상태 필터<select value={status} onChange={e=>setStatus(e.target.value)}><option value="">전체 상태</option>
+   <label>구성원 상태 필터<select style={compactField} value={status} onChange={e=>setStatus(e.target.value)}><option value="">전체 상태</option>
     {memberStateOptions.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
    {filtered&&<button type="button" onClick={()=>{setQuery('');setRole('');setStatus('');}}>구성원 필터 초기화</button>}
   </div>
@@ -44,9 +45,9 @@ export function MemberWorkspace({org,account,members,save}:{org:string;account:s
     <strong>{member.email||'이메일 없음'}{member.user_id===account?' (나)':''}</strong>
     <p>현재: {organizationRoleLabel(member.role)} · {organizationStatusLabel(member.status)}</p>
     <div className={styles.fields}>
-     <label>역할<select name="role" value={draft.role} onChange={e=>update('role',e.target.value)}>
+     <label>역할<select name="role" style={compactField} value={draft.role} onChange={e=>update('role',e.target.value)}>
       {roleOptions.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
-     <label>상태<select name="status" value={draft.status} onChange={e=>update('status',e.target.value)}>
+     <label>상태<select name="status" style={compactField} value={draft.status} onChange={e=>update('status',e.target.value)}>
       {memberStateOptions.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
     </div>
     {last&&<p className={styles.warning}>현재 목록상 유일한 활성 관리자입니다. 서버에서 마지막 활성 관리자의 권한 해제 또는 비활성화를 제한합니다.</p>}
@@ -66,16 +67,16 @@ export function InvitationWorkspace({org,invitations,asOf,revoke}:{org:string;in
   <h2 id="invitation-history-title">초대 현황</h2>
   <p>최근 등록한 초대 최대 100건을 표시합니다. 이 목록 항목 중 대기 {actionable}건.</p>
   <div className={styles.filters} role="group" aria-label="초대 이력 검색 조건">
-   <label>초대 이메일 검색<input type="search" value={query} onChange={e=>setQuery(e.target.value)} maxLength={254}/></label>
-   <label>초대 상태 필터<select value={status} onChange={e=>setStatus(e.target.value)}><option value="">전체 상태</option>
+   <label>초대 이메일 검색<input type="search" style={compactField} value={query} onChange={e=>setQuery(e.target.value)} maxLength={254}/></label>
+   <label>초대 상태 필터<select style={compactField} value={status} onChange={e=>setStatus(e.target.value)}><option value="">전체 상태</option>
     {invitationOptions.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
    {(query||status)&&<button type="button" onClick={()=>{setQuery('');setStatus('');}}>초대 필터 초기화</button>}
   </div>
   <p aria-live="polite">불러온 초대 {invitations.length}건 중 {visible.length}건 표시</p>
   {!visible.length?<p>{invitations.length?'조건에 맞는 초대가 없습니다.':'아직 등록된 초대가 없습니다.'}</p>
-   :<ul aria-label="초대 이력" className={styles.invitations}>{visible.map(invite=>{
+   :<ul aria-label="초대 이력" className={styles.invitations} style={{padding:0,listStyle:'none',fontSize:'calc(1em - 2pt)'}}>{visible.map(invite=>{
     const state=invitationState(invite,asOf),deadline=invitationDeadline(invite,asOf);
-    return <li key={invite.id}>
+    return <li key={invite.id} style={{display:'grid',gap:'.25rem',padding:'3px',borderTop:'1px solid #dde8f1',overflowWrap:'anywhere'}}>
      <strong>{invite.email}</strong><span>{organizationRoleLabel(invite.role)} · {invitationStatusLabel(state)}</span>
      {deadline&&<span>수락 기한: <time dateTime={invite.expires_at}>{deadline.label}</time>{deadline.remaining&&
       <> · <strong className={deadline.urgent?styles.warning:undefined}>{deadline.remaining}</strong></>}</span>}

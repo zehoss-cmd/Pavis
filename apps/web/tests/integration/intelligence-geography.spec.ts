@@ -29,7 +29,7 @@ test('조직 지도 URL은 다른 조직이나 다른 패밀리의 관할 수를
  const list=page.getByRole('region',{name:'국가·관할 목록'});
  await expect(page.getByRole('heading',{name:'국가를 선택하세요'})).toBeVisible();
  await expect(list.getByRole('listitem')).toHaveCount(1);
- await list.getByRole('button',{name:/한국/}).click();
+ await list.getByRole('button',{name:/대한민국/}).click();
  await expect(page.getByRole('link',{name:'해당 특허 목록 보기'})).toHaveAttribute('href',new RegExp('country=KR&family='+family.data.id));
  await page.goto(path+'?country=US');
  await expect(page.getByRole('heading',{name:'국가를 선택하세요'})).toBeVisible();

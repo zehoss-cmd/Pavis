@@ -21,7 +21,10 @@ export function GeographyExplorer({organizationId,familyId,countries,selected,on
  if(selected)listQuery.set('country',selected);
  if(familyId)listQuery.set('family',familyId);
  async function copySelection(){
-  try{await navigator.clipboard.writeText(window.location.href);setCopy({code:selected,message:'현재 관할 링크를 복사했습니다.'});}
+  const href=new URL(window.location.pathname,window.location.origin);
+  if(familyId)href.searchParams.set('family',familyId);
+  href.searchParams.set('country',selected);
+  try{await navigator.clipboard.writeText(href.href);setCopy({code:selected,message:'현재 관할 링크를 복사했습니다.'});}
   catch{setCopy({code:selected,message:'복사할 수 없습니다. 브라우저 주소창에서 주소를 복사해 주세요.'});}
  }
  return <>

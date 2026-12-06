@@ -1,5 +1,5 @@
 export type GeographyRow={jurisdiction:string;total:number;applications:number;registrations:number;unknown_count:number;pending_count:number;granted_count:number;rejected_count:number;withdrawn_count:number;expired_count:number;lapsed_count:number;revoked_count:number};
-export const geographySorts={total:'특허 많은 순',name:'관할 이름순',applications:'출원번호 입력 많은 순',registrations:'등록번호 입력 많은 순'} as const;
+export const geographySorts={total:'특허 많은 순',name:'관할 이름순',applications:'출원번호 기재 많은 순',registrations:'등록번호 기재 많은 순'} as const;
 export type GeographySort=keyof typeof geographySorts;
 const names=new Intl.DisplayNames(['ko'],{type:'region'});
 const collator=new Intl.Collator('ko');
@@ -11,9 +11,10 @@ export function registeredJurisdiction(value:unknown,rows:readonly GeographyRow[
  return code&&rows.some(row=>row.jurisdiction===code)?code:'';
 }
 export function geographyList(rows:readonly GeographyRow[],query:string,sort:GeographySort){
+ const alias:Record<string,string>={KR:'한국',US:'USA'};
  const needle=query.trim().toLocaleLowerCase('ko').slice(0,70);
  const compare=(a:GeographyRow,b:GeographyRow)=>collator.compare(countryName(a.jurisdiction),countryName(b.jurisdiction))||a.jurisdiction.localeCompare(b.jurisdiction);
- return rows.filter(row=>!needle||(`${countryName(row.jurisdiction)} ${row.jurisdiction}`).toLocaleLowerCase('ko').includes(needle))
+ return rows.filter(row=>!needle||(`${countryName(row.jurisdiction)} ${row.jurisdiction} ${alias[row.jurisdiction]??''}`).toLocaleLowerCase('ko').includes(needle))
   .sort((a,b)=>sort==='name'?compare(a,b):Number(b[sort])-Number(a[sort])||compare(a,b));
 }
 export function geographyFill(count:number,total:number){

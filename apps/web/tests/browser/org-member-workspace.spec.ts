@@ -30,5 +30,5 @@ test('member filters, staged permission changes, and limited invitation history'
  await expect(cancelDialog).toBeHidden();
  expect(await page.locator('main').evaluate(el=>el.scrollWidth)).toBeLessThanOrEqual(testInfo.project.use.viewport!.width);
  if(testInfo.project.name==='mobile'&&process.env.PAVIS_MEMBER_SCREENSHOT)
-  await page.locator('main').screenshot({path:process.env.PAVIS_MEMBER_SCREENSHOT,type:'jpeg',quality:90});
+  await page.locator('main').screenshot({path:process.env.PAVIS_MEMBER_SCREENSHOT,type:'jpeg',quality:90,style:'nextjs-portal{display:none}'});
 });
