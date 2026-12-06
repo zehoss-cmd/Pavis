@@ -4,3 +4,7 @@
 .entries { list-style:none; padding:0; margin-block:.6rem 1rem; font-size:calc(1em - 2pt); }
 .entries li { display:flex; flex-wrap:wrap; align-items:baseline; gap:.25rem .75rem; padding:3px; border-top:1px solid #d8dde6; overflow-wrap:anywhere; }
 .entries li time { color:#465a73; white-space:normal; }
+
+.jump { display:flex; flex-wrap:wrap; gap:.3rem .8rem; align-items:end; }
+.entries .day { flex-basis:100%; margin:.2rem 0; font-size:1em; padding:3px; color:#264f78; background:#eef4fa; }
+:global(.auth-card) .entries .recordLink { font-size:inherit; }
