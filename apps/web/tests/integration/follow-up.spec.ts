@@ -26,7 +26,10 @@ test('an authorized user creates a patent follow-up, sees the board, completes a
  await page.getByRole('button',{name:'업무 추가',exact:true}).click();
  await expect(page.getByRole('heading',{name:'가상 권리 상태 확인'})).toBeVisible();
  await page.getByRole('link',{name:'조직 전체 후속 업무'}).click();
+ await expect(page).toHaveURL(base+'/follow-up');
+ await expect(page.getByRole('heading',{name:'조직 후속 업무',exact:true})).toBeVisible();
  await page.getByRole('link',{name:'기한 경과 1건'}).click();
+ await expect(page).toHaveURL(base+'/follow-up?bucket=overdue');
  await expect(page.getByRole('link',{name:'특허별 업무 열기: Follow-up test patent'})).toBeVisible();
  await page.getByRole('button',{name:'완료 처리',exact:true}).click();
  await expect(page.getByText('업무를 완료했습니다.',{exact:false})).toBeVisible();
