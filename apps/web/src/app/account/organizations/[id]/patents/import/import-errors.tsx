@@ -67,6 +67,6 @@ export function ImportErrors({errors,chooseFile,pending,rowAnchor,onRowLink,head
   <p role="status">{copyStatus}</p>
   {manualCopy && <label>복사용 오류 목록<textarea ref={manualField} readOnly rows={5}
    value={report} onFocus={event=>event.currentTarget.select()}/></label>}
-  <p>원본을 수정한 뒤 파일을 다시 선택하고 검토해 주세요. 데이터 순번은 제목 행과 빈 행을 제외한 순서입니다. 오류에 셀 주소가 표시되면 원본 파일에서 해당 셀을 찾아 수정하세요.</p>
+  <p>{rowAnchor&&categories.rows.some(item=>item.row!==null&&rowAnchor(item.row))?'미리보기에서 행을 수정하거나 원본을 고쳐 다시 선택해 주세요.':'원본을 수정한 뒤 파일을 다시 선택하고 검토해 주세요.'} 데이터 순번은 제목 행과 빈 행을 제외한 순서입니다. 오류의 원본 위치를 참고할 수 있습니다.</p>
  </div>;
 }
