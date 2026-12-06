@@ -25,8 +25,8 @@ test('legal event date window, review order and minimal CSV survive a saved edit
  const path='/account/organizations/'+id+'/patents/'+asset.data.id+'/events';
  await page.goto(path);
  await page.locator('select[name=event_status]').selectOption('granted');
- await page.locator('input[name=event_from]').fill('2026-01-01');
- await page.locator('input[name=event_to]').fill('2026-01-15');
+ await page.getByLabel('사건일 시작',{exact:true}).fill('2026-01-01');
+ await page.getByLabel('사건일 종료',{exact:true}).fill('2026-01-15');
  await page.locator('select[name=event_sort]').selectOption('oldest');
  await page.getByRole('button',{name:'이력 필터 적용'}).click();
  await expect(page).toHaveURL(/event_sort=oldest/);
