@@ -15,3 +15,11 @@
 @media (max-width: 400px) {
  .pavis-product-pick span { display: none; }
 }
+.pavis-product-launch-quick,.pavis-product-selected { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; padding:0; margin-block:.35rem; list-style:none; }
+.pavis-product-launch-preview { margin-block:.5rem; scroll-margin-top:1rem; }
+.pavis-product-missing { display:inline-block; margin-inline-start:.3rem; padding:3px; color:#614000; background:#fff4cc; border-radius:3px; font-size:.875em; }
+.pavis-product-columns fieldset { display:flex; flex-wrap:wrap; gap:.35rem; border:1px solid #d8e0ea; }
+.pavis-product-columns fieldset label { display:inline-flex; align-items:center; padding:3px; }
+.pavis-product-columns input[type=checkbox] { width:auto!important; }
+.pavis-product-keyboard-hint { margin-block:.3rem; font-size:.9em; }
+.pavis-product-compact-table a[data-product-row]:focus-visible { outline:2px solid #145f9b; outline-offset:2px; }

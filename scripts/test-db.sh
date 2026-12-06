@@ -15,5 +15,11 @@ done
 printf 'Running %s\n' supabase/tests/portfolio_list_workspace.sql
 PGPASSWORD=postgres "${psql_command[@]}" < supabase/tests/portfolio_list_workspace.sql
 
+printf 'Running %s\n' supabase/tests/recycle_workspace.sql
+PGPASSWORD=postgres "${psql_command[@]}" < supabase/tests/recycle_workspace.sql
+
+printf 'Running %s\n' supabase/tests/family_list_workspace.sql
+PGPASSWORD=postgres "${psql_command[@]}" < supabase/tests/family_list_workspace.sql
+
 printf "Running concurrent administrator changes\n"
 python3 scripts/test-last-admin-concurrency.py
