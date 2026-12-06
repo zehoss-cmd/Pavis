@@ -26,7 +26,7 @@ test('품질점검에서 한국 특허를 페이지 분할 전에 찾고 같은 
  await expect(page.getByLabel('현재 페이지 점검 요약')).toContainText('점검 대상 25건');
  await expect(page.getByRole('link',{name:/품질 개선 한국 특허/})).toHaveCount(0);
  await page.getByLabel('점검 관할').selectOption('KR');
- await page.getByLabel('점검 항목',{exact:true}).selectOption('7');
+ await page.locator('select[name=rule]').selectOption('7');
  await page.getByRole('button',{name:'보기 적용'}).click();
  await expect(page.getByLabel('현재 페이지 점검 요약')).toContainText('점검 대상 2건');
  await expect(page.getByRole('link',{name:/품질 개선 한국 특허/})).toHaveCount(2);
@@ -41,5 +41,5 @@ test('품질점검에서 한국 특허를 페이지 분할 전에 찾고 같은 
  await page.getByRole('link',{name:'조직 전체 점검',exact:true}).click();
  await expect(page.getByLabel('조직 전체 점검 요약')).toContainText('점검 대상 2건');
  await expect(page.getByLabel('점검 관할')).toHaveValue('KR');
- await expect(page.getByLabel('점검 항목',{exact:true})).toHaveValue('7');
+ await expect(page.locator('#organization-quality-rule')).toHaveValue('7');
 });
