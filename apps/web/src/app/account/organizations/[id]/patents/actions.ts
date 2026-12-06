@@ -2,6 +2,7 @@
 import { portfolioOriginParams } from '@/domain/portfolios/origin';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
+import { parseFamilyListSort } from '@/lib/patents/family-list';
 import { parseFamilySearch, savedFamilyContext } from '@/lib/patents/family-search';
 import { qualityReturnQuery } from '@/domain/patents/quality';
 import { patentListReturnQuery } from '@/lib/patents/search';
@@ -105,6 +106,8 @@ export async function manageFamily(form:FormData) {
   const contextParams=new URLSearchParams();
   if(context.q) contextParams.set('q',context.q);
   if(context.page>1) contextParams.set('page',String(context.page));
+  const sort=parseFamilyListSort(form.get('sort'));
+  if(sort!=='name') contextParams.set('sort',sort);
   const suffix=contextParams.toString()?`&${contextParams.toString()}`:'';
   if(operation==='update' && (!name || Array.from(name).length>200)) redirect(`${back}?error=invalid${suffix}`);
   const supabase=await clientForUser();
