@@ -1,6 +1,8 @@
 'use client';
 import { useActionState, useId, useState, type ChangeEvent } from 'react';
 import { UnsavedChangesStatus } from '@/components/unsaved-changes-status';
+import { AssetConflictReview } from '@/components/asset-conflict-review';
+import { canonicalProductEdit,productEditGroups,productEditLabels } from '@/domain/workspace/asset-edit-fields';
 import { SubmitButton } from '@/components/submit-button';
 import { normalizeProductAmount, previewRevenueChange, productAmountPattern, type Product, type ProductFormState } from '@/domain/products/validation';
 import type { RevenueFilter } from '@/domain/products/revenue-filter';
@@ -11,7 +13,10 @@ export function ProductForm({org,product,previousYear,returnRevenue='', returnQu
  const requiredHint=useId();
  const currencyId=useId();
  const amountHintId=useId();
- const savedValues=productFormValues(previousYear,product);
+ const [savedValues,setSavedValues]=useState(()=>productFormValues(previousYear,product));
+ const [version,setVersion]=useState(product?.updated_at??'');
+ const conflict=state.conflict&&state.conflict.version!==version?state.conflict:null;
+ const [revised,setRevised]=useState(false);
  const [values,setValues]=useState(()=>productFormValues(previousYear,product,revenue));
  const [beforeRestore,setBeforeRestore]=useState<typeof values|null>(null);
  const hasEdits=Object.entries(savedValues).some(([key,value])=>values[key as keyof typeof values]!==value);
@@ -26,16 +31,30 @@ export function ProductForm({org,product,previousYear,returnRevenue='', returnQu
  }
  const amount=normalizeProductAmount(values.revenue_amount);
  const invalidAmount=values.revenue_amount!=='' && amount===null;
- const preview=product ? previewRevenueChange(product,values) : null;
+ const preview=product ? previewRevenueChange({
+  revenue_amount:savedValues.revenue_amount===''?null:Number(savedValues.revenue_amount),
+  revenue_year:savedValues.revenue_amount===''?null:Number(savedValues.revenue_year),
+  revenue_currency:savedValues.revenue_amount===''?null:savedValues.revenue_currency,
+ },values) : null;
  const change=(e:ChangeEvent<HTMLInputElement|HTMLSelectElement>)=>{
   const {name,value}=e.target;
   setBeforeRestore(null);
   setValues(v=>({...v,[name]:value}));
  };
- const messages={invalid:'입력 내용을 확인해 주세요. 매출액은 0 이상의 숫자로 소수점 둘째 자리까지 입력할 수 있습니다.',save:'저장하지 못했습니다. 입력 내용과 권한을 확인해 주세요.',network:'연결 오류가 발생했습니다. 저장 여부를 확인한 뒤 다시 시도해 주세요.',session:'로그인 상태를 확인할 수 없습니다. 다시 로그인해 주세요.'};
+ const messages={missing:'레코드가 삭제되었거나 현재 접근할 수 없습니다. 내 입력은 이 화면에 남아 있습니다.',conflict:'다른 계정이 먼저 저장했습니다. 최신값과 입력한 값을 확인해 주세요.',invalid:'입력 내용을 확인해 주세요. 매출액은 0 이상의 숫자로 소수점 둘째 자리까지 입력할 수 있습니다.',save:'저장하지 못했습니다. 입력 내용과 권한을 확인해 주세요.',network:'연결 오류가 발생했습니다. 저장 여부를 확인한 뒤 다시 시도해 주세요.',session:'로그인 상태를 확인할 수 없습니다. 다시 로그인해 주세요.'};
  return <form action={action} className="patent-form" aria-busy={pending} onReset={e=>e.preventDefault()}>
-  {state.error&&<p className="form-message" role="alert">{messages[state.error]}</p>}<input type="hidden" name="organization" value={org}/><input type="hidden" name="return_revenue" value={returnRevenue}/><input type="hidden" name="return_query" value={returnQuery}/><input type="hidden" name="return_options" value={returnOptions}/><input type="hidden" name="return_page" value={returnPage}/>{product&&<input type="hidden" name="product" value={product.id}/>}
-  <fieldset className="valuation-fieldset" disabled={pending}><legend>제품 정보</legend><p id={requiredHint}>제품명은 필수입니다. 매출액을 입력하면 매출 기준연도도 입력해 주세요.</p><div className="dcf-field-grid">
+  {state.error&&(state.error!=='conflict'||conflict)&&<p className="form-message" role="alert">{messages[state.error]}</p>}
+  {conflict&&<AssetConflictReview key={conflict.version} base={canonicalProductEdit(savedValues)} mine={canonicalProductEdit(values)}
+   latest={{version:conflict.version,values:canonicalProductEdit(conflict.values)}} groups={productEditGroups} labels={productEditLabels}
+   onApply={merged=>{
+    setSavedValues(conflict.values as typeof savedValues);setVersion(conflict.version);setBeforeRestore(null);
+    setValues({...merged,revenue_year:merged.revenue_year||String(previousYear),revenue_currency:merged.revenue_currency||'KRW'} as typeof values);
+    setRevised(true);
+   }}/>}
+  {revised&&!conflict&&<p role="status">비교 결과를 편집 화면에 반영했습니다. 아직 저장되지 않았습니다.</p>}
+  {product&&<input type="hidden" name="edit_version" value={version}/>}
+  <input type="hidden" name="organization" value={org}/><input type="hidden" name="return_revenue" value={returnRevenue}/><input type="hidden" name="return_query" value={returnQuery}/><input type="hidden" name="return_options" value={returnOptions}/><input type="hidden" name="return_page" value={returnPage}/>{product&&<input type="hidden" name="product" value={product.id}/>}
+  <fieldset className="valuation-fieldset" disabled={pending||!!conflict}><legend>제품 정보</legend><p id={requiredHint}>제품명은 필수입니다. 매출액을 입력하면 매출 기준연도도 입력해 주세요.</p><div className="dcf-field-grid">
    <label className="dcf-field-wide">제품명<input name="name" aria-describedby={requiredHint} maxLength={200} required value={values.name} onChange={change} placeholder="제품명을 입력하세요"/></label>
    <label>출시연도<input name="launch_year" type="number" min="1800" max="2100" step="1" value={values.launch_year} onChange={change} placeholder="예: 2024"/></label>
    <label>매출 기준연도<input name="revenue_year" aria-describedby={requiredHint} type="number" min="1800" max="2100" step="1" required={values.revenue_amount!==''} value={values.revenue_year} onChange={change}/></label>
@@ -54,10 +73,10 @@ export function ProductForm({org,product,previousYear,returnRevenue='', returnQu
    </dl>
    <p>저장하면 이 제품의 대기 중인 매출 검토 요청이 종료됩니다.</p>
   </section>}</div>
-  {product && <button type="button" className="asset-overview-link" disabled={pending || (!hasEdits && !beforeRestore)} onClick={restore}>
+  {product && <button type="button" className="asset-overview-link" disabled={pending || !!conflict || (!hasEdits && !beforeRestore)} onClick={restore}>
    {beforeRestore ? '복원 취소' : '저장된 값으로 복원'}
   </button>}
   <UnsavedChangesStatus active={hasEdits && !pending}/>
-  <SubmitButton>{product?'변경 저장':'제품 등록'}</SubmitButton>
+  <SubmitButton disabled={!!conflict}>{product?'변경 저장':'제품 등록'}</SubmitButton>
  </form>;
 }

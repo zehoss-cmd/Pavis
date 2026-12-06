@@ -1,0 +1,9 @@
+.workspace .asset-conflict-review,.workspace .asset-conflict-group{padding:3px;border:1px solid #c7dbed;border-radius:5px;background:#f4f8fd;min-width:0;overflow-wrap:anywhere}
+.workspace .asset-conflict-review{display:grid;gap:.45rem}
+.workspace .asset-conflict-review :is(h3,p,dl,dd){margin:.2rem 0}
+.workspace .asset-conflict-field dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem}
+.workspace .asset-conflict-field dl>div{padding:3px;background:#fff;border-radius:4px}
+.workspace .asset-conflict-field dt{font-size:.8rem;color:#365472}
+.workspace .asset-conflict-choices{display:flex;flex-wrap:wrap;gap:.4rem}
+.workspace .workspace-content .asset-conflict-review button{min-height:44px;width:auto;padding:3px}
+.workspace .workspace-content .asset-conflict-review button[aria-pressed=true]{outline:2px solid #245a8f;outline-offset:2px;font-weight:750}

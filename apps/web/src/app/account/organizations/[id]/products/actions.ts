@@ -1,4 +1,6 @@
 'use server';
+import { readAssetEditVersion } from '@/domain/workspace/asset-edit';
+import { productFormValues } from '@/domain/products/form-values';
 import { redirect } from 'next/navigation';
 import { clampPortfolioPage, parsePortfolioAssetQuery, parsePortfolioPage } from '@/lib/portfolios/pagination';
 import { parseProductPatentSearchField } from '@/domain/products/patent-search';
@@ -11,14 +13,25 @@ const root=(org:string)=>`/account/organizations/${org}/products`;
 export async function saveProduct(_state:ProductFormState,form:FormData):Promise<ProductFormState> {
  const org=String(form.get('organization')||''),id=String(form.get('product')||'');
  if(!uuid.test(org)||(id&&!uuid.test(id))) redirect('/account');
- const values=parseProduct(form); if(!values) return {error:'invalid'};
+ const values=parseProduct(form),version=readAssetEditVersion(form.get('edit_version')); if(!values||(id&&!version)) return {error:'invalid'};
  let supabase:Awaited<ReturnType<typeof createClient>>;
  try {supabase=await createClient();const {data:{user},error}=await supabase.auth.getUser();if(error||!user)return {error:'session'};} catch{return {error:'network'};}
  let result;
- try {result=id?await supabase.from('product_assets').update(values).eq('organization_id',org).eq('id',id).select('id').maybeSingle():await supabase.from('product_assets').insert({...values,organization_id:org}).select('id').single();} catch{return {error:'network'};}
+ try {result=id?await supabase.from('product_assets').update(values).eq('organization_id',org).eq('id',id).eq('updated_at',version!).select('id').maybeSingle():await supabase.from('product_assets').insert({...values,organization_id:org}).select('id').single();} catch{return {error:'network'};}
+ if(id&&!result.error&&!result.data){
+  try{
+   const latest=await supabase.from('product_assets').select('id,updated_at,name,launch_year,revenue_year,revenue_amount,revenue_currency').eq('organization_id',org).eq('id',id).maybeSingle();
+   if(latest.data&&latest.data.updated_at!==version){
+    const previousYear=Number(new Intl.DateTimeFormat('en',{timeZone:'Asia/Seoul',year:'numeric'}).format(new Date()))-1;
+    return {error:'conflict',conflict:{version:latest.data.updated_at,values:productFormValues(previousYear,latest.data)}};
+   }
+   if(!latest.error&&!latest.data)return {error:'missing'};
+  }catch{return {error:'network'};}
+ }
  if(result.error||!result.data)return {error:'save'};
  const params=productDetailContext(form.get('return_query'),form.get('return_revenue'),form.get('return_page'),form.get('return_options'));
  params.set('saved','1');
+ params.set('edit_key',crypto.randomUUID());
  redirect(`${root(org)}/${result.data.id}?${params}`);
 }
 export async function deleteProduct(form:FormData) {
