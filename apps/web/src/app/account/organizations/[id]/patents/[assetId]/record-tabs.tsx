@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
+import { patentReadTabPath } from '@/domain/patents/record-review';
+import { RecordTabLink } from './record-tab-link';
 import { isReviewField, patentEditFieldEvent, type ReviewField } from './review-fields';
 
 const subscribe = (notify: () => void) => {
@@ -20,10 +22,11 @@ function selectRecordTab(id:string) {
 
 type Tab = { id: string; label: string; content: ReactNode };
 
-export function PatentRecordTabs({ tabs, initial = 'patent-details' }: { tabs: Tab[]; initial?: string }) {
+export function PatentRecordTabs({ tabs, initial = 'patent-details',recordHref }: { tabs: Tab[]; initial?: string;recordHref?:string }) {
   const hash = useSyncExternalStore(subscribe, getHash, serverHash);
-  const target = hash === 'linked-products' ? 'patent-relations' : hash;
+  const target = hash === 'linked-products'||hash==='linked-portfolios' ? 'patent-relations' : hash;
   const active = tabs.some(tab => tab.id === target) ? target : initial;
+  const tabPath=patentReadTabPath(recordHref,active);
   const canEdit=tabs.some(tab=>tab.id==='edit-patent');
   const [requestedField,setRequestedField]=useState<ReviewField|null>(null);
   useEffect(()=>{
@@ -62,6 +65,7 @@ export function PatentRecordTabs({ tabs, initial = 'patent-details' }: { tabs: T
         id={id + '-tab'} aria-controls={id} aria-selected={active === id} tabIndex={active === id ? 0 : -1}
         onClick={() => select(id)} onKeyDown={event => keydown(event, index)}>{label}</button>)}
     </div>
+    {tabPath&&<RecordTabLink key={tabPath} path={tabPath} label={tabs.find(tab=>tab.id===active)?.label??'현재'}/>}
     {tabs.map(({ id, content }) => <section className="ipf-tab-panel" key={id} id={id} role="tabpanel"
       aria-labelledby={id + '-tab'} tabIndex={0} hidden={active !== id}>{content}</section>)}
   </div>;

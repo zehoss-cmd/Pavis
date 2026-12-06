@@ -4,6 +4,7 @@ test('external lookup previews editable fields before registration',async({page}
  await page.getByLabel('한국 출원번호').fill('1020050050026');
  await page.getByRole('button',{name:'특허 조회'}).click();
  await expect(page.getByRole('heading',{name:'조회 결과 확인'})).toBeVisible();
+ await page.getByRole('button',{name:'이 정보로 등록 계속'}).click();
  await expect(page.getByLabel('발명의 명칭')).toHaveValue('테스트 특허');
  await expect(page.getByLabel('출원번호',{exact:true})).toHaveValue('1020050050026');
  await expect(page.getByLabel('법적 상태')).toHaveValue('unknown');
@@ -11,7 +12,7 @@ test('external lookup previews editable fields before registration',async({page}
  await expect(page.getByLabel('발명의 명칭')).toHaveValue('검토한 특허');
  await page.getByLabel('데이터 제공처').selectOption('google');
  await expect(page.getByText('Google Cloud 프로젝트와 서비스 계정 설정 필요')).toBeVisible();
- await expect(page.getByLabel('공개번호',{exact:true})).toBeVisible();
+ await expect(page.getByRole('region',{name:'Google Patents 공개 데이터 조회'}).getByLabel('공개번호',{exact:true})).toBeVisible();
 });
 test('보존된 TEST 예시는 제공처별로 열리고 실조회와 구분된다',async({page})=>{
  await page.goto('/external-patent');
@@ -21,8 +22,9 @@ test('보존된 TEST 예시는 제공처별로 열리고 실조회와 구분된�
  await page.getByLabel('데이터 제공처').selectOption('google');
  await expect(page.getByRole('heading',{name:'[TEST] 등록 미리보기'})).toHaveCount(0);
  await preview.click();
- await expect(page.getByLabel('출원번호',{exact:true})).toHaveValue('TEST-US-PAVIS-002');
- await expect(page.getByLabel('정보 출처')).toHaveValue(/^\[TEST\]/);
+ const google=page.getByRole('region',{name:'Google Patents 공개 데이터 조회'});
+ await expect(google.getByLabel('출원번호',{exact:true})).toHaveValue('TEST-US-PAVIS-002');
+ await expect(google.getByLabel('정보 출처')).toHaveValue(/^\[TEST\]/);
 });
 test('인증 설정 전에도 공개번호를 보존해 직접 등록을 준비한다',async({page})=>{
  await page.goto('/external-patent');
@@ -50,6 +52,7 @@ test('특허 등록 중 이동을 취소하면 작성 중인 내용이 유지된
  await page.goto('/external-patent');
  await page.getByLabel('한국 출원번호').fill('1020050050026');
  await page.getByRole('button',{name:'특허 조회'}).click();
+ await page.getByRole('button',{name:'이 정보로 등록 계속'}).click();
  const title=page.getByLabel('발명의 명칭');
  await title.fill('[TEST] 저장 전 특허');
  await expect(page.getByText('저장하지 않은 변경사항이 있습니다.',{exact:true})).toBeVisible();

@@ -1,0 +1,40 @@
+import {randomUUID} from 'node:crypto';
+import {createClient} from '@supabase/supabase-js';
+import {test,expect} from '@playwright/test';
+
+test('editing a parsed row reruns real tenant duplicate checks before the separate commit',async({page})=>{
+ const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+ if(url!=='http://127.0.0.1:54321'||!key)throw new Error('Requires disposable local Supabase');
+ const client=createClient(url,key),email='patent-import-triage-'+randomUUID()+'@example.com',password='Qa9'+randomUUID();
+ const signup=await client.auth.signUp({email,password});if(signup.error)throw signup.error;
+ const created=await client.rpc('create_organization',{org_name:'Patent Import Triage QA'});if(created.error)throw created.error;
+ const org=created.data;
+ const existing=await client.from('patent_assets').insert({organization_id:org,title:'기존 중복 특허',jurisdiction:'KR',application_number:'10-2026-0000042'});
+ if(existing.error)throw existing.error;
+ await page.goto('/login');
+ await page.getByLabel('Email address').fill(email);await page.getByLabel('Password',{exact:true}).fill(password);
+ await page.getByRole('button',{name:'Sign in'}).click();await expect(page).toHaveURL(/\/account$/);
+ await page.goto('/account/organizations/'+org+'/patents/import');
+ await page.getByLabel('CSV 또는 XLSX 파일').setInputFiles({name:'qa-synthetic.csv',mimeType:'text/csv',
+  buffer:Buffer.from('title,jurisdiction,application_number\n,KR,10-2026-0000042\n두번째 가상 특허,US,1234567\n')});
+ await page.getByRole('button',{name:'파일 검토',exact:true}).click();
+ const preview=page.getByRole('region',{name:'특허 가져오기 미리보기 표'});
+ await expect(preview).toContainText('CSV 레코드 마지막 줄 2');
+ await page.getByRole('button',{name:'데이터 1번 행 수정'}).click();
+ const editor=page.getByRole('region',{name:'데이터 1번 수정'});
+ await editor.getByLabel('발명의 명칭',{exact:true}).fill('교정된 가상 특허');
+ await page.getByRole('button',{name:'수정한 행 다시 검토'}).click();
+ await page.getByRole('combobox',{name:'오류 분류',exact:true}).selectOption('duplicate');
+ await expect(page.locator('ul.import-errors')).toContainText('출원번호가 이미 등록');
+ await expect(page.getByRole('button',{name:'확인 후 등록'})).toHaveCount(0);
+ await editor.getByLabel('출원번호',{exact:true}).fill('10-2026-0000043');
+ await page.getByRole('button',{name:'수정한 행 다시 검토'}).click();
+ await expect(page.getByRole('button',{name:'확인 후 등록'})).toBeVisible();
+ const before=await client.from('patent_assets').select('id',{count:'exact',head:true}).eq('organization_id',org);
+ expect(before.count).toBe(1);
+ await page.getByRole('button',{name:'확인 후 등록'}).click();
+ await expect(page.getByRole('heading',{name:'등록 완료'})).toBeVisible();
+ const after=await client.from('patent_assets').select('title,application_number').eq('organization_id',org);
+ expect(after.data?.find(row=>row.title==='교정된 가상 특허')?.application_number).toBe('10-2026-0000043');
+ expect(after.data?.length).toBe(3);
+});

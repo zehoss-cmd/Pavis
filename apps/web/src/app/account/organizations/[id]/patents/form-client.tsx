@@ -1,5 +1,5 @@
 'use client';
-import { useActionState, useState, useId, useTransition, type ChangeEvent } from 'react';
+import { useActionState, useEffect, useState, useId, useTransition, type ChangeEvent } from 'react';
 import { UnsavedChangesStatus } from '@/components/unsaved-changes-status';
 import { SubmitButton } from '@/components/submit-button';
 import Link from '@/components/navigation-link';
@@ -8,7 +8,7 @@ import { saveAsset, checkApplicationNumber } from './actions';
 import type { PatentLookup } from '@/lib/patent-providers/types';
 import { suggestedKoreanApplicationNumber } from '@/lib/patents/registration-input';
 import { statusLabels, type Asset, type Family, type AssetFormState } from './form-data';
-export function AssetFormClient({org,families,asset,initial,returnContext,compactRegistration=false,cancelHref,action=saveAsset}:{org:string;families:Family[];asset?:Asset;initial?:PatentLookup;returnContext?:string;compactRegistration?:boolean;cancelHref?:string;action?:typeof saveAsset}) {
+export function AssetFormClient({org,families,asset,initial,returnContext,compactRegistration=false,cancelHref,action=saveAsset,reportDirty}:{org:string;families:Family[];asset?:Asset;initial?:PatentLookup;returnContext?:string;compactRegistration?:boolean;cancelHref?:string;action?:typeof saveAsset;reportDirty?:(dirty:boolean)=>void}) {
  const [state,formAction,pending]=useActionState(action,{error:null} as AssetFormState);
  const [baseline]=useState(()=>({
   title:asset?.title || initial?.title || '',jurisdiction:asset?.jurisdiction || initial?.jurisdiction || '',family:asset?.family_id || '',
@@ -27,6 +27,7 @@ export function AssetFormClient({org,families,asset,initial,returnContext,compac
  const hasEdits=Object.entries(baseline).some(([key,value])=>values[key as keyof typeof values]!==value);
  // Lookup results are a draft until the first save.
  const shouldWarn=!pending && (hasEdits || Boolean(!asset && initial));
+ useEffect(()=>{if(!reportDirty)return;reportDirty(shouldWarn);return ()=>reportDirty(false);},[reportDirty,shouldWarn]);
  const hintId=useId();
  const [checking,startCheck]=useTransition();
  const [check,setCheck]=useState<{key:string; result:Awaited<ReturnType<typeof checkApplicationNumber>>}>();
@@ -108,7 +109,7 @@ export function AssetFormClient({org,families,asset,initial,returnContext,compac
     <fieldset className="valuation-fieldset" disabled={pending}><legend>공개·등록번호와 권리 관계</legend><div className="dcf-field-grid">{rightsFields}</div></fieldset>
     {dates}
    </details> : dates}
-  <UnsavedChangesStatus active={shouldWarn}/>
+  {!reportDirty&&<UnsavedChangesStatus active={shouldWarn}/>}
   <div className={compactRegistration ? 'reg-form-actions' : undefined}>
    <SubmitButton>{asset ? '변경 저장' : '특허 등록'}</SubmitButton>
    {compactRegistration && !asset && <button className="reg-secondary" type="submit" name="save_intent" value="next" disabled={pending}>등록 후 계속 입력</button>}

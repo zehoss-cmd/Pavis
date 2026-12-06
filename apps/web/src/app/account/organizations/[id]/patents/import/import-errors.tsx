@@ -11,7 +11,7 @@ export function ImportErrors({errors,chooseFile,pending,rowAnchor,onRowLink,head
 }) {
  const categories=categorizeImportIssues(errors);
  const [category,setCategory]=useState<keyof typeof categories>('all');
- const categoryLabels={all:'전체 오류',rows:'행 오류',file:'파일·기타 오류'};
+ const categoryLabels={all:'전체 오류',rows:'행 오류',file:'파일·기타 오류',required:'필수 입력·국가 형식',dated:'날짜·법적 상태',duplicate:'중복 출원번호',other:'기타 행 오류'};
  const report=errors.join('\n');
  const [manualCopy,setManualCopy]=useState(false);
  const manualField=useRef<HTMLTextAreaElement>(null);
