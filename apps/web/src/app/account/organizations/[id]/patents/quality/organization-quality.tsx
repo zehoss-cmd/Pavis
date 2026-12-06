@@ -3,7 +3,9 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from '@/components/navigation-link';
-import { patentQualityRules } from '@/domain/patents/quality';
+import { patentQualityRules, qualityScopeQuery, sortQualityRows, visibleQualityRules } from '@/domain/patents/quality';
+import { qualityCsv } from '@/domain/patents/quality-csv';
+import { QualityDownload } from './quality-download';
 import { pageSize } from '@/lib/patents/search';
 
 type Finding = {id:string; title:string|null; jurisdiction:string|null; number:string|null; rules:number[]};
@@ -13,15 +15,14 @@ type Scan =
   | {status:'error'}
   | {status:'done'; scanned:number; today:string; findings:Finding[]; counts:Map<number,number>; total:number};
 
-function scanQuery(rule:number, page:number) {
-  const query = new URLSearchParams({scope:'organization'});
-  if (rule) query.set('rule',String(rule));
+function scanQuery(rule:number, page:number, country:string, sort:string) {
+  const query=qualityScopeQuery(country,sort,rule,true);
   if (page > 1) query.set('page',String(page));
   return query.toString();
 }
 
-export function OrganizationQuality({base,canWrite,rule,page}:{
-  base:string; canWrite:boolean; rule:number; page:number;
+export function OrganizationQuality({base,canWrite,rule,page,country='',sort=''}:{
+  base:string; canWrite:boolean; rule:number; page:number; country?:string; sort?:string;
 }) {
   const [attempt, setAttempt] = useState(0);
   const [scan, setScan] = useState<Scan>({status:'loading', scanned:0});
@@ -35,6 +36,7 @@ export function OrganizationQuality({base,canWrite,rule,page}:{
       let scanned = 0;
       let after: string|null = null;
       const query = new URLSearchParams();
+      if(country)query.set('country',country);
       do {
         const response = await fetch(base+'/quality/batch?'+query, {cache:'no-store',signal:controller.signal});
         if (!response.ok) throw new Error('scan failed');
@@ -59,7 +61,7 @@ export function OrganizationQuality({base,canWrite,rule,page}:{
     }
     run().catch(() => { if (!controller.signal.aborted) setScan({status:'error'}); });
     return () => controller.abort();
-  },[base,attempt]);
+  },[base,attempt,country]);
 
   if (scan.status === 'error') return <div className="load-error" role="alert">
     <p>조직 전체 점검을 마치지 못했습니다.</p>
@@ -67,11 +69,16 @@ export function OrganizationQuality({base,canWrite,rule,page}:{
   </div>;
   if (scan.status === 'loading') return <p role="status">조직 전체 점검 중 · {scan.scanned}건 확인</p>;
 
-  const filtered = rule ? scan.findings.filter(finding => finding.rules.includes(rule)) : scan.findings;
+  const filtered=sortQualityRows(scan.findings.map(finding=>({...finding,rules:visibleQualityRules(finding.rules,rule)}))
+   .filter(finding=>finding.rules.length>0),sort,finding=>finding.rules.length);
   const last = Math.max(1,Math.ceil(filtered.length/pageSize));
   const current = Math.min(page,last);
-  const href = (number:number) => '?'+scanQuery(rule,number);
-  const detailQuery = new URLSearchParams({return_quality:scanQuery(rule,current)});
+  const href = (number:number) => '?'+scanQuery(rule,number,country,sort);
+  const detailQuery = new URLSearchParams({return_quality:scanQuery(rule,current,country,sort)});
+  const displayed=filtered.slice((current-1)*pageSize,current*pageSize);
+  const csvRows=displayed.flatMap(asset=>asset.rules.map(number=>[
+   asset.id,asset.title??'',asset.jurisdiction??'',asset.number??'',patentQualityRules[number-1][1],
+  ]));
   return <>
     <p>기준일 {scan.today} · 점검 시작 후 등록된 특허는 다음 점검에 포함됩니다.</p>
     <ul aria-label="조직 전체 점검 요약">
@@ -81,13 +88,20 @@ export function OrganizationQuality({base,canWrite,rule,page}:{
       <li>전체 발견 사항 {scan.total}건</li>
     </ul>
     <label htmlFor="organization-quality-rule">점검 항목</label>
-    <select id="organization-quality-rule" value={rule} onChange={event => router.push('?'+scanQuery(Number(event.target.value),1),{scroll:false})}>
+    <select id="organization-quality-rule" value={rule} onChange={event => router.push('?'+scanQuery(Number(event.target.value),1,country,sort),{scroll:false})}>
         <option value={0}>전체 규칙</option>
         {patentQualityRules.map(([number,label]) => <option key={number} value={number}>{label} · {scan.counts.get(number) ?? 0}건</option>)}
     </select>
+    <label htmlFor="organization-quality-sort">특허별 정렬</label>
+    <select id="organization-quality-sort" value={sort} onChange={event=>router.push('?'+scanQuery(rule,1,country,event.target.value),{scroll:false})}>
+      <option value="">기본 점검순</option>
+      <option value="findings">발견 사항 많은 순</option>
+    </select>
+    {sort==='findings'&&<p>선택한 규칙에 해당하는 발견 사항 수가 많은 특허부터 표시합니다.</p>}
+    {csvRows.length>0&&<QualityDownload csv={qualityCsv(scan.today,current,scan.scanned,csvRows,'조직 전체 · '+(country||'모든 관할'))}/>}
     <h2>보완할 특허 {filtered.length}건</h2>
     {filtered.length === 0 ? <p>선택한 조건에서 발견 사항이 없습니다.</p> :
-      <ul className="asset-list">{filtered.slice((current-1)*pageSize,current*pageSize).map(asset =>
+      <ul className="asset-list">{displayed.map(asset =>
         <li key={asset.id}>
           <Link prefetch={false} href={base+'/'+asset.id+'?'+detailQuery+(canWrite?'#edit-patent':'')}>
             {asset.title?.trim() || '제목 없는 특허'} · {asset.jurisdiction || '관할 미입력'} · {asset.number || '출원번호 미입력'}

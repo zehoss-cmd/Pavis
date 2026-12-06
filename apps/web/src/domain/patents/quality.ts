@@ -111,9 +111,33 @@ export function qualityView(raw:URLSearchParams) {
  if(q)params.set('q',q);
  if(raw.get('view')==='assets')params.set('view','assets');
  if(raw.get('issues')==='1')params.set('issues','1');
+ const country=qualityJurisdiction(raw.get('country'));
+ if(country)params.set('country',country);
+ if(raw.get('sort')==='findings')params.set('sort','findings');
  return params;
 }
 
 export function qualityReturnQuery(value:unknown) {
  return typeof value==='string'&&value.length<=2048 ? qualityView(new URLSearchParams(value)).toString() : '';
+}
+
+export function qualityJurisdiction(value:unknown) {
+ return typeof value==='string' && /^[A-Z]{2}$/.test(value) ? value : '';
+}
+
+export function qualityScopeQuery(country:string,sort:string,rule:number,organization:boolean) {
+ const query=new URLSearchParams();
+ if(organization)query.set('scope','organization');
+ if(qualityJurisdiction(country))query.set('country',country);
+ if(sort==='findings')query.set('sort',sort);
+ if(rule>0)query.set('rule',String(rule));
+ return qualityView(query);
+}
+
+export function sortQualityRows<T>(rows:readonly T[],sort:string,count:(row:T)=>number) {
+ return sort==='findings' ? [...rows].sort((a,b)=>count(b)-count(a)) : rows;
+}
+
+export function visibleQualityRules(numbers:readonly number[],selected:number) {
+ return selected ? numbers.filter(number=>number===selected) : numbers;
 }

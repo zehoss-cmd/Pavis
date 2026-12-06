@@ -2,8 +2,10 @@ import Link from '@/components/navigation-link';
 import { notFound, redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { canPerformOrganizationAction } from '@/domain/organizations/authorization';
+import { auditCategories,auditCategoryExpression,auditCursorExpression,auditHistoryQuery,auditHistoryView,auditPageSize,
+ auditTarget,auditTargetHref,auditTargetTable,auditTargetTypes,auditUuid,type AuditCursor } from '@/domain/audit/history';
+import styles from './history.module.css';
 
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const labels: Record<string, string> = {
   'organization.created': '조직 생성',
   'organization.deleted': '조직 삭제',
@@ -36,25 +38,102 @@ const labels: Record<string, string> = {
   'marketplace.listing.withdrawn': '거래 게시 중단',
   'marketplace.listing.auto_withdrawn': '특허 정보 변경으로 거래 게시 자동 중단',
 };
+const operationalLabels:Record<string,string>={
+ 'product.insert':'제품 등록','product.update':'제품 정보 수정','product.delete':'제품 삭제',
+ 'patent.product.restored':'제품 복구','product.patent.linked':'제품·특허 연결','product.patent.unlinked':'제품·특허 연결 해제',
+ 'valuation.created':'가치평가 등록','valuation.updated':'가치평가 수정','valuation.finalized':'가치평가 확정','valuation.deleted':'가치평가 삭제',
+ 'valuation.dcf.created':'로열티 금액평가 등록','valuation.dcf.updated':'로열티 금액평가 수정',
+ 'valuation.dcf.finalized':'로열티 금액평가 확정','valuation.dcf.deleted':'로열티 금액평가 삭제',
+};
+const formatter=new Intl.DateTimeFormat('ko-KR',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Seoul'});
 const roles: Record<string, string> = {admin:'관리자',ip_manager:'IP 관리자',analyst:'평가 담당자',licensing_manager:'라이선싱 담당자',viewer:'조회자'};
 const statuses: Record<string, string> = {active:'활성',inactive:'비활성'};
 type Member = { user_id: string; email: string | null };
 
-export default async function AuditPage({params}: {params: Promise<{id: string}>}) {
-  const {id} = await params;
-  if (!uuid.test(id)) notFound();
-  const supabase = await createClient();
-  const {data:{user},error:authError} = await supabase.auth.getUser();
-  if (authError || !user) redirect('/login');
-  const {data:membership} = await supabase.from('organization_members').select('role,status').eq('organization_id',id).eq('user_id',user.id).maybeSingle();
-  if (!canPerformOrganizationAction(membership?.role,membership?.status,'audit.read')) notFound();
-  const [{data:organization},{data:entries,error:logError},{data:memberData,error:memberError}] = await Promise.all([
-    supabase.from('organizations').select('name').eq('id',id).maybeSingle(),
-    supabase.from('audit_logs').select('id,actor_user_id,action,target_id,occurred_at,previous_role,new_role,previous_status,new_status').eq('organization_id',id).order('occurred_at',{ascending:false}).order('id',{ascending:false}).limit(50),
-    supabase.rpc('list_organization_members',{p_org:id}),
-  ]);
-  if (!organization) notFound();
-  const members = (memberData || []) as Member[];
-  const memberName = (memberId: string | null) => memberId === user.id ? '나' : members.find(member => member.user_id === memberId)?.email || '확인할 수 없는 사용자';
-  return <main className="auth-page"><Link href="/account" className="logo">◈ <span>PAVIS</span></Link><div className="auth-card"><p className="eyebrow">AUDIT HISTORY</p><h1>활동 이력</h1><p>{organization.name} · 최근 50건</p><p>조직과 자산의 주요 활동을 확인할 수 있습니다.</p>{(logError || memberError) ? <p className="form-message" role="alert">이력을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p> : entries?.length ? <ul className="audit-list">{entries.map(entry=><li key={entry.id}><strong>{labels[entry.action] || '기타 조직 활동'}</strong><span>{memberName(entry.actor_user_id)}{entry.action === 'organization.member.updated' ? ` · 대상: ${memberName(entry.target_id)}` : ''}</span>{entry.action === 'organization.member.updated' && (entry.previous_role && entry.new_role && entry.previous_status && entry.new_status ? <span>{entry.previous_role !== entry.new_role && `역할 변경 전: ${roles[entry.previous_role] || '알 수 없음'} · 변경 후: ${roles[entry.new_role] || '알 수 없음'}`}{entry.previous_role !== entry.new_role && entry.previous_status !== entry.new_status && ' · '}{entry.previous_status !== entry.new_status && `상태 변경 전: ${statuses[entry.previous_status] || '알 수 없음'} · 변경 후: ${statuses[entry.new_status] || '알 수 없음'}`}</span> : <span>변경 상세 기록이 없는 이전 이력입니다.</span>)}<time dateTime={entry.occurred_at}>{new Intl.DateTimeFormat('ko-KR',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Seoul'}).format(new Date(entry.occurred_at))} (한국 시간)</time></li>)}</ul> : <p>아직 기록된 활동이 없습니다.</p>}<Link href={`/account/organizations/${id}`}> 조직 관리로</Link></div></main>;
+export default async function AuditPage({params,searchParams}:{
+ params:Promise<{id:string}>;searchParams:Promise<Record<string,string|string[]|undefined>>;
+}) {
+ const {id}=await params;
+ if(!auditUuid.test(id))notFound();
+ const supabase=await createClient();
+ const {data:{user},error:authError}=await supabase.auth.getUser();
+ if(authError||!user)redirect('/login');
+ const {data:membership}=await supabase.from('organization_members').select('role,status').eq('organization_id',id).eq('user_id',user.id).maybeSingle();
+ if(!canPerformOrganizationAction(membership?.role,membership?.status,'audit.read'))notFound();
+ const view=auditHistoryView(await searchParams),path=`/account/organizations/${id}/audit`;
+ const ascending=view.cursor?.direction==='newer';
+ let history=supabase.from('audit_logs').select('id,actor_user_id,action,target_id,occurred_at,previous_role,new_role,previous_status,new_status').eq('organization_id',id);
+ if(view.category){
+  history=history.or(auditCategoryExpression(view.category));
+  if(view.category==='patent')history=history.not('action','in','(patent.product.restored,patent.valuation.restored,patent.royalty_dcf.restored)');
+ }
+ if(view.actor)history=view.actor==='system'?history.is('actor_user_id',null):history.eq('actor_user_id',view.actor);
+ if(view.fromTime)history=history.gte('occurred_at',view.fromTime);
+ if(view.toExclusive)history=history.lt('occurred_at',view.toExclusive);
+ if(view.cursor){
+  // Multiple .or() calls are appended as ANDed parameters by PostgREST.
+  history=history.or(auditCursorExpression(view.cursor));
+ }
+ const [{data:organization},historyResult,memberResult]=await Promise.all([
+  supabase.from('organizations').select('name').eq('id',id).maybeSingle(),
+  view.invalidDates?null:history.order('occurred_at',{ascending}).order('id',{ascending}).limit(auditPageSize+1),
+  supabase.rpc('list_organization_members',{p_org:id}),
+ ]);
+ if(!organization)notFound();
+ const fetched=historyResult?.data??[];
+ const entries=fetched.slice(0,auditPageSize);
+ if(ascending)entries.reverse();
+ const members=(memberResult.data??[]) as Member[];
+ const memberById=new Map(members.map(member=>[member.user_id,member.email]));
+ const memberName=(actor:string|null)=>actor===user.id?'나':actor?(memberById.get(actor)||`계정 ${actor.slice(-8)}`):'시스템';
+ const targets=new Map(await Promise.all(auditTargetTypes.map(async kind=>{
+  const ids=[...new Set(entries.filter(entry=>auditTarget(entry.action)===kind&&auditUuid.test(entry.target_id)).map(entry=>entry.target_id))];
+  if(!ids.length)return [kind,new Set<string>()] as const;
+  const {data}=await supabase.from(auditTargetTable(kind)).select('id').eq('organization_id',id).in('id',ids);
+  return [kind,new Set((data??[]).map(row=>row.id))] as const;
+ })));
+ const resultCursor=(direction:AuditCursor['direction'],entry:typeof entries[number])=>path+auditHistoryQuery(view,{direction,time:entry.occurred_at,id:entry.id});
+ const moreOlder=ascending?!!view.cursor:fetched.length>auditPageSize;
+ const moreNewer=ascending?fetched.length>auditPageSize:!!view.cursor;
+ const failed=!!historyResult?.error;
+ return <main className="auth-page"><div className="auth-card patent-card">
+  <p className="eyebrow">AUDIT HISTORY</p><h1>활동 이력</h1>
+  <p>{organization.name} · 조직 운영 이력 · 한국 시간</p>
+  <p>조직과 자산의 주요 작업을 확인합니다. 상세 열람 기록은 특허·제품의 레코드별 이력에서 확인합니다.</p>
+  <form className={styles.filters} action={path} method="get">
+   <label>활동 유형<select name="kind" defaultValue={view.category??''}><option value="">모든 유형</option>
+    {Object.entries(auditCategories).map(([key,{label}])=><option key={key} value={key}>{label}</option>)}</select></label>
+   <label>실행 계정<select name="actor" defaultValue={view.actor} disabled={!!memberResult.error}>
+    <option value="">모든 계정</option><option value="system">시스템</option>
+    {view.actor&&view.actor!=='system'&&!memberById.has(view.actor)&&<option value={view.actor}>{memberName(view.actor)}</option>}
+    {members.map(member=><option value={member.user_id} key={member.user_id}>{memberName(member.user_id)}</option>)}</select></label>
+   <label>시작일<input type="date" name="from" defaultValue={view.from}/></label>
+   <label>종료일<input type="date" name="to" defaultValue={view.to}/></label>
+   <button type="submit">조건 적용</button><Link href={path}>초기화</Link>
+  </form>
+  {memberResult.error&&<p role="status">계정 선택 목록을 불러오지 못했습니다. 활동은 계속 확인할 수 있습니다.</p>}
+  {view.invalidDates?<p role="alert">유효한 날짜를 입력하고 시작일이 종료일보다 늦지 않은지 확인해 주세요.</p>
+   :failed?<p className="form-message" role="alert">이력을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>
+   :entries.length?<><p>이 화면에 {entries.length}건 표시</p>
+     <ol className={styles.entries} aria-label="조직 활동 기록">{entries.map(entry=>{
+      const kind=auditTarget(entry.action);
+      const href=kind&&targets.get(kind)?.has(entry.target_id)?auditTargetHref(id,kind,entry.target_id):null;
+      return <li key={entry.id}>
+       <strong>{labels[entry.action]||operationalLabels[entry.action]||'기타 조직 활동'}</strong>
+       <span>{memberName(entry.actor_user_id)}{entry.action==='organization.member.updated'? ` · 대상: ${memberName(entry.target_id)}`:''}</span>
+       {entry.action==='organization.member.updated'&&(entry.previous_role&&entry.new_role&&entry.previous_status&&entry.new_status
+        ?<span>{entry.previous_role!==entry.new_role&&`역할: ${roles[entry.previous_role]||'알 수 없음'} → ${roles[entry.new_role]||'알 수 없음'} `}
+          {entry.previous_status!==entry.new_status&&`상태: ${statuses[entry.previous_status]||'알 수 없음'} → ${statuses[entry.new_status]||'알 수 없음'}`}</span>
+        :<span>변경 상세 기록이 없는 이전 이력입니다.</span>)}
+       <time dateTime={entry.occurred_at}>{formatter.format(new Date(entry.occurred_at))}</time>
+       {href&&<Link href={href} prefetch={false}>관련 레코드 보기</Link>}
+      </li>;
+     })}</ol>
+     {(moreOlder||moreNewer)&&<nav className={styles.paging} aria-label="조직 활동 이력 페이지">
+      {moreNewer&&<><Link href={path+auditHistoryQuery(view)}>최신부터</Link><Link href={resultCursor('newer',entries[0])}>더 최근 기록</Link></>}
+      {moreOlder&&<Link href={resultCursor('older',entries[entries.length-1])}>더 이전 기록</Link>}
+     </nav>}
+    </>:<p>조건에 맞는 활동 기록이 없습니다. {view.cursor&&<Link href={path+auditHistoryQuery(view)}>최신부터 보기</Link>}</p>}
+  <Link href={`/account/organizations/${id}`}>조직 관리로</Link>
+ </div></main>;
 }
