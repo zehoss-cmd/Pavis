@@ -1,0 +1,50 @@
+import {test,expect} from '@playwright/test';
+
+test('catalog filters persist in navigation and comparison selects only up to three visible listings',async({page})=>{
+ await page.goto('/marketplace-review?category=food&mode=license&rights=granted&page=2');
+ const filters=page.getByRole('form',{name:'거래 조건'});
+ await expect(filters.getByLabel('기술 분야')).toHaveValue('food');
+ await expect(filters.getByLabel('거래 형태')).toHaveValue('license');
+ await expect(filters.getByLabel('권리 상태')).toHaveValue('granted');
+ await expect(page.getByRole('link',{name:'다음 페이지'})).toHaveAttribute('href','/account/marketplace?category=food&mode=license&rights=granted&page=3');
+ await expect(page.getByRole('link',{name:'조건 초기화'})).toHaveAttribute('href','/account/marketplace');
+ const compare=page.getByRole('button',{name:'선택한 거래 비교'});
+ await expect(compare).toBeDisabled();
+ const choices=page.getByRole('checkbox',{name:/비교에 추가/});
+ await choices.nth(0).check();await choices.nth(1).check();await choices.nth(2).check();
+ await expect(choices.nth(3)).toBeDisabled();
+ await compare.click();
+ const comparison=page.getByRole('region',{name:'거래 제안 비교'});
+ await expect(comparison.getByRole('article')).toHaveCount(3);
+ await expect(comparison).toContainText('공개된 출원');
+ await page.getByRole('button',{name:'선택 해제'}).click();
+ await expect(comparison).toHaveCount(0);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+});
+
+test('draft enters a non-publishing preview and keeps input on server rejection or conflict',async({page})=>{
+ await page.goto('/marketplace-review?view=draft');
+ const form=page.getByRole('form',{name:'거래 게시물 초안'});
+ const headline=form.getByLabel('익명 제목'), summary=form.getByLabel('거래용 요약');
+ const approval=page.getByRole('button',{name:'저장본 승인 후 게시'});
+ await expect(approval).toBeVisible();
+ await headline.fill('비공개 수정 제목');
+ await expect(approval).toHaveCount(0);
+ await form.getByRole('button',{name:'입력 미리보기',exact:true}).click();
+ const local=page.getByRole('region',{name:'저장 전 미리보기'});
+ await expect(local).toContainText('비공개 수정 제목');
+ await expect(local).toContainText('아직 저장되거나 공개되지 않았습니다');
+ const submit=form.getByRole('button',{name:'비공개 초안 저장'});
+ await submit.click();
+ await expect(form.getByRole('alert')).toContainText('입력 길이');
+ await expect(headline).toHaveValue('비공개 수정 제목');
+ await expect(summary).toHaveValue('적용 분야 검토에 사용할 예시입니다.');
+ await headline.fill('충돌이 나는 초안');
+ await submit.click();
+ await expect(form.getByRole('alert')).toContainText('다른 변경이 먼저 저장됐습니다');
+ await expect(headline).toHaveValue('충돌이 나는 초안');
+ await expect(submit).toBeDisabled();
+ await page.goto('/marketplace-review?view=draft&role=editor');
+ await expect(page.getByRole('region',{name:'게시 진행 상태'})).toContainText('관리자 승인 필요');
+ await expect(approval).toHaveCount(0);
+});

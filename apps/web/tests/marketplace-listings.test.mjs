@@ -21,3 +21,20 @@ test('only non-negative signed PostgreSQL integer revisions are accepted',()=>{
   assert.equal(readListingRevision(form({revision})),null);
  }
 });
+
+const {readCatalogFilters,catalogHref,listingReviewStep}=await import('../src/domain/marketplace/listings.ts');
+test('taxonomy filters reject non-values and keep explicit choices across pages',()=>{
+ const filter=readCatalogFilters({category:'food',mode:'assignment',rights:'granted',page:'2'});
+ assert.deepEqual(filter,{category:'food',mode:'assignment',rights:'granted',page:2});
+ assert.equal(catalogHref(filter,3),'/account/marketplace?category=food&mode=assignment&rights=granted&page=3');
+ assert.deepEqual(readCatalogFilters({category:'__proto__',mode:'either',rights:['pending'],page:'-1'}),{category:null,mode:null,rights:null,page:1});
+ assert.equal(readCatalogFilters({page:'999'}).page,100);
+});
+
+test('next action distinguishes eligibility, role, and withdrawn status',()=>{
+ assert.equal(listingReviewStep({stage:'draft',eligible:false,can_approve:true}).label,'공개 요건 미충족');
+ assert.equal(listingReviewStep({stage:'draft',eligible:true,can_approve:false}).label,'관리자 승인 필요');
+ assert.equal(listingReviewStep({stage:'draft',eligible:true,can_approve:true}).label,'게시 검토 가능');
+ assert.equal(listingReviewStep({stage:'withdrawn',eligible:true,can_approve:true}).step,1);
+ assert.equal(listingReviewStep({stage:'published',eligible:true,can_approve:false}).step,3);
+});

@@ -1,7 +1,7 @@
 'use server';
 
 import { patentAccess } from '@/lib/patents/access';
-import { readListingDraft, readListingRevision } from '@/domain/marketplace/listings';
+import { readListingDraft, readListingRevision, type ListingDraftFeedback } from '@/domain/marketplace/listings';
 import { notFound, redirect } from 'next/navigation';
 
 function route(org:string,asset:string) {
@@ -13,16 +13,17 @@ function reason(error:{code?:string}|null) {
  return error?.code==='40001'?'stale':error?.code==='22023'?'invalid':'write';
 }
 
-export async function saveListing(org:string,asset:string,form:FormData) {
+export async function saveListing(org:string,asset:string,_previous:ListingDraftFeedback,form:FormData):Promise<ListingDraftFeedback> {
  const {supabase,canWrite}=await patentAccess(org);
  if(!canWrite)notFound();
  const href=route(org,asset),data=readListingDraft(form),revision=readListingRevision(form);
- if(!data||revision===null)redirect(href+'?error=invalid');
+ if(!data||revision===null)return {error:'invalid'};
  const {error}=await supabase.rpc('marketplace_save_draft',{
   p_org:org,p_asset:asset,p_revision:revision,p_category:data.category,p_mode:data.mode,
   p_headline:data.headline,p_summary:data.summary,
  });
- redirect(error?href+'?error='+reason(error):href+'?status=saved');
+ if(error)return {error:reason(error)};
+ redirect(href+'?status=saved');
 }
 
 export async function moveListing(org:string,asset:string,operation:'publish'|'withdraw',form:FormData) {
