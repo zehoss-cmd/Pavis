@@ -35,7 +35,7 @@ test('organization product list filters inclusive launch bounds and preserves ta
  await expect(page.getByLabel('출시 종료연도')).toHaveValue('2024');
  await page.getByLabel('출시 시작연도').fill('2025');
  await page.getByRole('button',{name:'검색',exact:true}).click();
- await expect(page.getByRole('alert')).toContainText('출시 시작연도');
+ await expect(page.getByRole('alert').filter({hasText:'출시 시작연도는 종료연도보다 같거나 빨라야 합니다.'})).toBeVisible();
  await expect(table).toHaveCount(0);
  await page.goto(path+'?launch_year=2024&view=table');
  await expect(page.getByLabel('출시 시작연도')).toHaveValue('2024');

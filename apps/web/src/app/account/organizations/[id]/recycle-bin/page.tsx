@@ -8,6 +8,7 @@ import { isRecycleKind,recycleConfirmText,recycleKinds,recycleQuery,recycleResul
 import { restoreRecord } from './actions';
 import styles from './workbench.module.css';
 
+const filterFieldStyle={width:'100%',minWidth:0,padding:'3px',font:'inherit'};
 const date=new Intl.DateTimeFormat('ko-KR',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Seoul'});
 const errors:Record<string,string>={
  duplicate:'같은 출원번호가 이미 존재해 복구할 수 없습니다.',
@@ -34,9 +35,9 @@ export default async function RecycleBin({params,searchParams}:{
   <p>{organization.name} · 삭제 후 30일 동안 복구 가능 · 한국 시간</p>
   <p>복구 기한이 지난 항목은 표시되지 않습니다. 기능 적용 전에 영구 삭제한 기록은 복구할 수 없습니다.</p>
   <form key={serialized} action={path+'#recycle-results'} method="get" className={styles.filters} aria-label="휴지통 검색 조건">
-   <label>레코드 종류<select name="kind" defaultValue={view.kind}><option value="">전체</option>{Object.entries(recycleKinds).map(([kind,label])=><option key={kind} value={kind}>{label}</option>)}</select></label>
-   <label>이름 검색<input type="search" name="q" maxLength={100} defaultValue={view.query}/></label>
-   <label>정렬<select name="sort" defaultValue={view.sort}><option value="">최근 삭제순</option><option value="expiring">복구 기한 임박순</option></select></label>
+   <label>레코드 종류<select style={filterFieldStyle} name="kind" defaultValue={view.kind}><option value="">전체</option>{Object.entries(recycleKinds).map(([kind,label])=><option key={kind} value={kind}>{label}</option>)}</select></label>
+   <label>이름 검색<input style={filterFieldStyle} type="search" name="q" maxLength={100} defaultValue={view.query}/></label>
+   <label>정렬<select style={filterFieldStyle} name="sort" defaultValue={view.sort}><option value="">최근 삭제순</option><option value="expiring">복구 기한 임박순</option></select></label>
    <button type="submit">조건 적용</button><Link href={path+'#recycle-results'}>초기화</Link>
   </form>
   <h2 id="recycle-results" tabIndex={-1}>복구 가능 목록</h2>
@@ -50,7 +51,7 @@ export default async function RecycleBin({params,searchParams}:{
      <strong>{entry.name}</strong>
      <span>{isRecycleKind(entry.kind)?recycleKinds[entry.kind]:'레코드'} · 삭제 <time dateTime={entry.deleted_at}>{date.format(new Date(entry.deleted_at))}</time></span>
      <span>복구 기한: <time dateTime={entry.expires_at}>{date.format(new Date(entry.expires_at))}</time> <strong className={left.urgent?styles.urgent:undefined}>{left.label}</strong></span>
-     <form action={restoreRecord}><input type="hidden" name="organization" value={id}/><input type="hidden" name="record" value={entry.id}/><input type="hidden" name="return_filters" value={serialized}/>
+     <form action={restoreRecord} style={{display:'block',margin:0}}><input type="hidden" name="organization" value={id}/><input type="hidden" name="record" value={entry.id}/><input type="hidden" name="return_filters" value={serialized}/>
       <ConfirmSubmit variant="primary" message={recycleConfirmText(entry)}>복구</ConfirmSubmit>
      </form>
     </li>;
