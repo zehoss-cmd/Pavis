@@ -1,5 +1,6 @@
 'use client';
-import { useActionState, useEffect, useId, useRef, useState, type DragEvent } from 'react';
+import './import-workspace.css';
+import { useActionState, useEffect, useId, useRef, useState, useSyncExternalStore, type DragEvent } from 'react';
 import { UnsavedChangesStatus } from '@/components/unsaved-changes-status';
 import { maxPatentImportKilobytes, patentImportFileError } from '@/lib/patents/import-file';
 import Link from '@/components/navigation-link';
@@ -10,10 +11,14 @@ import { ImportErrors } from './import-errors';
 import { handleCsv } from './actions';
 import { initialImportState } from './state';
 import { importWorkflow, type LocalImportState } from './import-workflow';
+const subscribeToHydration=()=>()=>{};
+const isHydrated=()=>true;
+const isServer=()=>false;
 export function ImportForm({org,listHref}:{org:string;listHref:string}) {
  return <ImportFormView org={org} listHref={listHref} handleAction={handleCsv}/>;
 }
 export function ImportFormView({org,handleAction,listHref}:{org:string;handleAction:typeof handleCsv;listHref?:string}) {
+ const hydrated=useSyncExternalStore(subscribeToHydration,isHydrated,isServer);
  const reviewHeading=useRef<HTMLHeadingElement>(null);
  const completionHeading=useRef<HTMLHeadingElement>(null);
  const [resetMessage,setResetMessage]=useState('');
@@ -61,7 +66,7 @@ export function ImportFormView({org,handleAction,listHref}:{org:string;handleAct
  function dropFile(event:DragEvent<HTMLDivElement>) {
   event.preventDefault();
   setDragActive(false);
-  if(pending || !fileInput.current) return;
+  if(!hydrated || pending || !fileInput.current) return;
   const files=event.dataTransfer.files;
   if(!files.length) return;
   if(files.length!==1) {
@@ -81,13 +86,13 @@ export function ImportFormView({org,handleAction,listHref}:{org:string;handleAct
    onDragOver={event=>{
     if(!event.dataTransfer.types.includes('Files')) return;
     event.preventDefault();
-    event.dataTransfer.dropEffect=pending?'none':'copy';
-    if(!pending) setDragActive(true);
+    event.dataTransfer.dropEffect=!hydrated||pending?'none':'copy';
+    if(hydrated&&!pending) setDragActive(true);
    }} onDragLeave={event=>{
     if(!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) setDragActive(false);
    }} onDrop={dropFile}>
    <p>이곳에 파일을 끌어 놓거나 아래에서 선택하세요.</p>
-   <label>CSV 또는 XLSX 파일<input ref={fileInput} name="file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required disabled={pending} aria-invalid={Boolean(fileError)} aria-describedby={fileError ? `${fileErrorId} ${fileErrorId}-help` : `${fileErrorId}-help`} onChange={event=>changeFile(event.currentTarget.files?.[0])}/></label>
+   <label>CSV 또는 XLSX 파일<input ref={fileInput} name="file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required disabled={!hydrated||pending} aria-invalid={Boolean(fileError)} aria-describedby={fileError ? `${fileErrorId} ${fileErrorId}-help` : `${fileErrorId}-help`} onChange={event=>changeFile(event.currentTarget.files?.[0])}/></label>
    <p id={`${fileErrorId}-help`}>CSV 또는 Excel(.xlsx) 파일 · 최대 {maxPatentImportKilobytes}KB</p>
   </div>
   <button type="submit" disabled={pending || !readyFile || Boolean(fileError)}>{pending&&operation==='preview'?'파일 검토 중...':'파일 검토'}</button>

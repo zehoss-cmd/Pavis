@@ -1,5 +1,4 @@
 import '../../../../../src/app/workspace-lightning.css';
-import '../../../../../src/app/account/organizations/[id]/patents/import/import-workspace.css';
 import {ImportFormView} from '../../../../../src/app/account/organizations/[id]/patents/import/import-form';
 import type {ImportState} from '../../../../../src/app/account/organizations/[id]/patents/import/state';
 import {parsePatentCsv,validateRows} from '../../../../../src/lib/patents/csv-import';

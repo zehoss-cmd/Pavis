@@ -440,7 +440,9 @@ test('import recovery filters rows, copies issues and chooses a corrected file',
   Object.defineProperty(navigator,'clipboard',{value:{writeText:async (text:string)=>{document.body.dataset.copiedErrors=text;}}});
  });
  await page.goto('/');
- await page.locator('input[type=file]').setInputFiles({name:'mixed.csv',mimeType:'text/csv',buffer:Buffer.from('title,jurisdiction,application_number\n정상,KR,NEW-001\n중복,KR,EXISTS-001')});
+ const importFile=page.locator('input[type=file]');
+ await expect(importFile).toBeEnabled();
+ await importFile.setInputFiles({name:'mixed.csv',mimeType:'text/csv',buffer:Buffer.from('title,jurisdiction,application_number\n정상,KR,NEW-001\n중복,KR,EXISTS-001')});
  await page.getByRole('button',{name:'파일 검토',exact:true}).click();
  await expect(page.getByRole('heading',{name:'검토 결과'})).toBeFocused();
  await expect(page.getByText(/오류가 있는 데이터 행 1개/)).toBeVisible();
