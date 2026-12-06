@@ -22,11 +22,11 @@ import { familyReturnQuery, savedFamilyContext } from '@/lib/patents/family-sear
 import { AssetForm,type Asset,type Family } from '../form';
 import { LinkedProducts } from './linked-products';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export default async function PatentDetail({params,searchParams}:{params:Promise<{id:string;assetId:string}>;searchParams:Promise<{error?:string;saved?:string;from_family?:string | string[];family_q?:string | string[];family_page?:string | string[];return_family?:string | string[];product_page?:string|string[];return_list?:string|string[];return_quality?:string|string[]}>}) {
+export default async function PatentDetail({params,searchParams}:{params:Promise<{id:string;assetId:string}>;searchParams:Promise<{error?:string;saved?:string;edit_key?:string;from_family?:string | string[];family_q?:string | string[];family_page?:string | string[];return_family?:string | string[];product_page?:string|string[];return_list?:string|string[];return_quality?:string|string[]}>}) {
   const {id,assetId}=await params;
   if(!uuid.test(assetId)) notFound();
   const {supabase,organization,canWrite,canReadValuation}=await patentAccess(id);
-  const [{data:asset,error},{data:families,error:familyError}]=await Promise.all([supabase.from('patent_assets').select('id,family_id,title,jurisdiction,application_number,publication_number,registration_number,rights_holder,inventors,filing_date,priority_date,legal_status,source,verified_date').eq('organization_id',id).eq('id',assetId).maybeSingle(),supabase.from('patent_families').select('id,name').eq('organization_id',id).order('name').limit(200)]);
+  const [{data:asset,error},{data:families,error:familyError}]=await Promise.all([supabase.from('patent_assets').select('id,updated_at,family_id,title,jurisdiction,application_number,publication_number,registration_number,rights_holder,inventors,filing_date,priority_date,legal_status,source,verified_date').eq('organization_id',id).eq('id',assetId).maybeSingle(),supabase.from('patent_families').select('id,name').eq('organization_id',id).order('name').limit(200)]);
   if(error || !asset) notFound();
   const item=asset as Asset,flags=await searchParams;
   const familyReturn = familyReturnQuery(flags);
@@ -77,7 +77,7 @@ export default async function PatentDetail({params,searchParams}:{params:Promise
   ];
   if(canWrite) tabs.push({id:'edit-patent',label:'편집',content:<>
     <h2>정보 수정</h2>{familyMissing ? <p role="alert">패밀리 목록을 불러오지 못해 편집할 수 없습니다.</p> :
-      <AssetForm org={id} families={familyList} asset={item} returnContext={context}/>}
+      <AssetForm key={item.id+':'+(flags.edit_key??'initial')} org={id} families={familyList} asset={item} returnContext={context}/>}
     <div className="ipf-delete"><form action={deleteAsset}>
       <input type="hidden" name="return_context" value={context}/>
       <input type="hidden" name="organization" value={id}/>
