@@ -1,3 +1,4 @@
+import './revenue-history.css';
 import { assetListResultsAnchor } from '@/components/asset-list-results';
 import styles from './section-nav.module.css';
 import Link from '@/components/navigation-link';

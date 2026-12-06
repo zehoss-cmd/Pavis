@@ -1,0 +1,13 @@
+.workspace .workspace-content .auth-card .pavis-revenue-year-filters,
+.workspace .workspace-content .auth-card .pavis-revenue-history-filters { display:flex; flex-wrap:wrap; align-items:end; gap:.5rem; padding:3px; border:none; margin-block:.5rem; }
+.workspace .workspace-content .auth-card .pavis-revenue-year-filters label,
+.workspace .workspace-content .auth-card .pavis-revenue-history-filters label { display:grid; gap:3px; flex:1 1 9rem; min-width:0; }
+.workspace .workspace-content .auth-card .pavis-revenue-year-filters select,
+.workspace .workspace-content .auth-card .pavis-revenue-history-filters :is(input,select) { box-sizing:border-box; min-height:2rem; padding:3px; font:inherit; width:100%; }
+.pavis-revenue-review-diff { margin-block:.5rem 0; }
+.pavis-revenue-review-diff summary { cursor:pointer; padding:3px; font-weight:700; }
+.pavis-revenue-review-diff table { width:100%; table-layout:fixed; border-collapse:collapse; margin-block:.35rem; }
+.pavis-revenue-review-diff th,.pavis-revenue-review-diff td { border-block-end:1px solid #d6e0ed; padding:3px; text-align:start; vertical-align:top; overflow-wrap:anywhere; }
+.pavis-revenue-review-diff th:first-child { width:25%; }
+.pavis-revenue-review-diff [data-changed=true] td { background:#fff4cf; }
+.pavis-revenue-review-changed { display:block; color:#624100; font-size:.875em; font-weight:700; }

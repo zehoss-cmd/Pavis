@@ -1,0 +1,6 @@
+.pavis-saved-review-card { scroll-margin-block-start: 5rem; overflow-wrap: anywhere; }
+.pavis-saved-review-facts { display:flex; gap:.45rem; align-items:baseline; flex-wrap:wrap; }
+.pavis-saved-review-status { border:1px solid #a4b7cb; border-radius:4px; padding:3px; }
+.pavis-saved-review-card .pavis-saved-review-value { margin:0; padding:3px; color:inherit; }
+.pavis-saved-review-card .pavis-saved-review-disclosure { padding:3px; }
+.pavis-saved-review-card .pavis-saved-review-disclosure summary { cursor:pointer; font-weight:650; padding:3px; }

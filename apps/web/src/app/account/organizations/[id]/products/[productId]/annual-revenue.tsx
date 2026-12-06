@@ -1,10 +1,12 @@
+'use client';
+import { useState } from 'react';
 import { CsvDownload } from '@/components/csv-download';
 import { compareAnnualRevenue } from '@/domain/valuations/revenue-comparison';
 import { numberCell, textCell } from '@/domain/valuations/csv';
 import Link from '@/components/navigation-link';
 import { LoadError } from '@/components/load-error';
 import { productDetailContext, productReturnContext } from '@/domain/products/revenue-filter';
-import { reviewStatusLabel } from '@/domain/products/revenue-review-history';
+import { filterAnnualRevenueYears,reviewStatusLabel } from '@/domain/products/revenue-review-history';
 import type { Product } from '@/domain/products/validation';
 
 export type AnnualRevenueRow = {
@@ -19,8 +21,13 @@ export function AnnualRevenue({org,product,revision,rows,failed,canWrite,context
 }) {
   const path = `/account/organizations/${org}/products/${product.id}`;
   const params = productDetailContext(context.q,context.filter,String(context.page),context.options);
+  const [from,setFrom]=useState('');
+  const [to,setTo]=useState('');
+  const years=[...new Set(rows.map(row=>row.revenue_year))].sort((a,b)=>b-a);
+  const selection=filterAnnualRevenueYears(rows,from?Number(from):null,to?Number(to):null);
+  // A filtered view must not turn an existing preceding year into a missing observation.
   const byYear = new Map(rows.map(row => [row.revenue_year, row]));
-  const history = rows.map(row => ({
+  const history = selection.rows.map(row => ({
     row,
     current: row.revenue_year === product.revenue_year && row.revenue_revision === revision,
     status: reviewStatusLabel(row.review_status ?? 'not_requested'),
@@ -38,6 +45,13 @@ export function AnnualRevenue({org,product,revision,rows,failed,canWrite,context
     <h2 id="annual-revenue-title">연도별 매출</h2>
     {failed ? <LoadError message="연도별 매출을 불러오지 못했습니다."/> : rows.length ? <>
       <p>연도별 마지막 저장 금액과 해당 금액의 검토 상태를 표시합니다.</p>
+      {years.length>1&&<fieldset className="pavis-revenue-year-filters"><legend>표시 연도</legend>
+       <label>표시 시작 연도<select value={from} onChange={event=>setFrom(event.target.value)}><option value="">제한 없음</option>{years.map(year=><option value={year} key={year}>{year}년</option>)}</select></label>
+       <label>표시 종료 연도<select value={to} onChange={event=>setTo(event.target.value)}><option value="">제한 없음</option>{years.map(year=><option value={year} key={year}>{year}년</option>)}</select></label>
+       {(from||to)&&<button type="button" className="asset-overview-link" onClick={()=>{setFrom('');setTo('');}}>표시 연도 초기화</button>}
+      </fieldset>}
+      {selection.invalid?<p role="alert">표시 시작 연도는 종료 연도와 같거나 빨라야 합니다.</p>:<>
+      <p role="status">{history.length} / {rows.length}개 연도 표시 · CSV는 표시한 연도만 포함합니다.</p>
       <CsvDownload csv={"\uFEFF" + csv} filename={`pavis-product-revenue-${product.id}.csv`} label="연도별 매출 CSV 다운로드"/>
       <ul className="audit-list">{history.map(({row, current, status, comparison})=>{
         const reviewParams = new URLSearchParams(params);
@@ -54,6 +68,7 @@ export function AnnualRevenue({org,product,revision,rows,failed,canWrite,context
           </nav>
         </li>;
       })}</ul>
+      </>}
     </> : <p>저장된 매출이 없습니다.</p>}
     {canWrite&&<Link className="asset-overview-link" href={`${path}${params.size?`?${params}`:''}#edit-product`}>매출 입력하러 가기</Link>}
   </section>;
