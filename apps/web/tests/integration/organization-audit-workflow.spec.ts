@@ -50,11 +50,35 @@ test('organization audit can filter and browse the full matching history, and na
   await expect(rows).toHaveCount(3);
   const olderLinks=await activity.getByRole('link',{name:'관련 레코드 보기'}).evaluateAll(links=>links.map(link=>link.getAttribute('href')));
   expect(olderLinks.some(link=>initialLinks.includes(link))).toBe(false);
+  await expect(page.getByText('조건에 맞는 전체 43건 · 이 화면에 3건 표시')).toBeVisible();
+  await expect(activity.getByRole('heading',{name:today+' · 한국 시간'})).toBeVisible();
   await page.getByRole('link',{name:'더 최근 기록',exact:true}).click();
   await expect(rows).toHaveCount(40);
+  // Exact operation and record ID narrow the result together, while the calendar keeps both.
+  await page.getByRole('combobox',{name:'세부 작업'}).selectOption('patent.asset.created');
+  await page.getByLabel('대상 ID (UUID)').fill(setup.data[0].id);
+  await page.getByRole('button',{name:'조건 적용'}).click();
+  await expect(page).toHaveURL(/operation=patent.asset.created/);
+  await expect(rows).toHaveCount(1);
+  await expect(activity.getByRole('link',{name:'관련 레코드 보기'})).toHaveAttribute('href',new RegExp(setup.data[0].id+'#patent-details$'));
+  await page.getByLabel('날짜로 이동').fill(today);
+  await page.getByRole('button',{name:'해당 날짜 보기'}).click();
+  await expect(page).toHaveURL(/jump=/);
+  await expect(rows).toHaveCount(1);
+  await expect(page.getByRole('link',{name:'최근 7일'})).toContainText('최근 7일');
   await page.goto(path+'?kind=product');
   await expect(rows).toHaveCount(1);
+  const opened=page.waitForEvent('popup');
   await activity.getByRole('link',{name:'관련 레코드 보기'}).click();
-  await expect(page.getByRole('heading',{name:'감사 연결 테스트 제품',exact:true})).toBeVisible();
+  const record=await opened;
+  await expect(record.getByRole('heading',{name:'감사 연결 테스트 제품',exact:true})).toBeVisible();
+  await record.close();
+  await expect(page).toHaveURL(/kind=product$/);
+  const erased=await admin.client.from('product_assets').delete().eq('organization_id',org).eq('id',products.data.id);
+  if(erased.error)throw erased.error;
+  await page.goto(path+'?kind=product&operation=product.delete&target='+products.data.id);
+  await expect(rows).toHaveCount(1);
+  await expect(activity.getByText('휴지통에 있는 레코드입니다.')).toBeVisible();
+  await expect(activity.getByRole('link',{name:'휴지통 보기 (새 탭)'})).toHaveAttribute('href',new RegExp(org+'/recycle-bin$'));
  }finally{await Promise.all([adminBrowser.close(),managerBrowser.close()]);}
 });
