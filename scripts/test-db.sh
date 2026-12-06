@@ -12,5 +12,8 @@ for test_file in supabase/tests/organization_isolation.sql supabase/tests/organi
   PGPASSWORD=postgres "${psql_command[@]}" < "$test_file"
 done
 
+printf 'Running %s\n' supabase/tests/asset_activity.sql
+PGPASSWORD=postgres "${psql_command[@]}" < supabase/tests/asset_activity.sql
+
 printf "Running concurrent administrator changes\n"
 python3 scripts/test-last-admin-concurrency.py
