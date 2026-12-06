@@ -111,9 +111,16 @@ export function qualityView(raw:URLSearchParams) {
  if(q)params.set('q',q);
  if(raw.get('view')==='assets')params.set('view','assets');
  if(raw.get('issues')==='1')params.set('issues','1');
- const country=qualityJurisdiction(raw.get('country'));
+ const country=qualityCountries(raw.get('country')).join(',');
  if(country)params.set('country',country);
- if(raw.get('sort')==='findings')params.set('sort','findings');
+ const sort=raw.get('sort');
+ if(sort==='findings'||sort==='priority')params.set('sort',sort);
+ const priority=raw.get('priority');
+ if(priority==='required'||priority==='reference')params.set('priority',priority);
+ const work=raw.get('work');
+ if(organization&&(work==='unmarked'||work==='remediation'))params.set('work',work);
+ const next=raw.get('review_after');
+ if(next&&qualityAssetId(next))params.set('review_after',next);
  return params;
 }
 
@@ -128,8 +135,8 @@ export function qualityJurisdiction(value:unknown) {
 export function qualityScopeQuery(country:string,sort:string,rule:number,organization:boolean) {
  const query=new URLSearchParams();
  if(organization)query.set('scope','organization');
- if(qualityJurisdiction(country))query.set('country',country);
- if(sort==='findings')query.set('sort',sort);
+ if(country)query.set('country',country);
+ if(sort)query.set('sort',sort);
  if(rule>0)query.set('rule',String(rule));
  return qualityView(query);
 }
@@ -140,4 +147,18 @@ export function sortQualityRows<T>(rows:readonly T[],sort:string,count:(row:T)=>
 
 export function visibleQualityRules(numbers:readonly number[],selected:number) {
  return selected ? numbers.filter(number=>number===selected) : numbers;
+}
+
+export const qualityCountryLimit=12;
+export function qualityCountries(value:unknown) {
+ if(typeof value!=='string' || value.length>qualityCountryLimit*3-1)return [];
+ const values=value.split(',');
+ return values.every(qualityJurisdiction)?[...new Set(values)].sort():[];
+}
+export function qualityAssetId(id:string) { return /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id); }
+// Product registry mandatory fields only; these are not legal requirements.
+const required=new Set([1,4]);
+export function requiredQualityRule(rule:number){return required.has(rule);}
+export function qualityPriorityRules(rules:readonly number[],priority:string){
+ return priority==='required'?rules.filter(requiredQualityRule):priority==='reference'?rules.filter(rule=>!requiredQualityRule(rule)):rules;
 }
