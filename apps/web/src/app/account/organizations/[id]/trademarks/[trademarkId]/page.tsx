@@ -27,6 +27,7 @@ export default async function TrademarkDetail({params,searchParams}:{params:Prom
     <WorkspacePageHeader kind="trademark" context={organization.name+' / 상표'} title={record.mark_name}
       actions={<><Link className="ipf-button" href={trademarkHref(base,f)}>상표 목록</Link>{canWrite&&!isEditing&&<Link className={styles.primary} href={editing}>정보 수정</Link>}</>}>
       <dl className={styles.highlights}>
+        <div><dt>레코드 식별번호</dt><dd><span data-testid="asset-record-number">{record.record_number}</span></dd></div>
         {[['관할',jurisdictions[record.jurisdiction]],['상태',statuses[record.status]],['관리번호',record.management_number],['출원번호',record.application_number],['등록번호',record.registration_number],['갱신 예정일',record.renewal_date]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v??'—'}</dd></div>)}
         <div><dt>상표패밀리</dt><dd>{family?<Link href={base+'/families?selected='+family.id}>{family.name}</Link>:record.family_id?'불러오지 못함':'연결 없음'}</dd></div>
       </dl>

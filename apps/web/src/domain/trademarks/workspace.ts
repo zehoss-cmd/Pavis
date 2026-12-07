@@ -11,7 +11,7 @@ export function renewalWindow(mode:RenewalMode, now:Date) {
  return {today,until:day(mode==='next30'?30:90),missing:false};
 }
 export const familyColumns='id,name,description,updated_at';
-export type TrademarkFamily={id:string;name:string;description:string|null;updated_at:string};
+export type TrademarkFamily={id:string;record_number?:string;name:string;description:string|null;updated_at:string};
 export type FamilyState={error?:string;attempt?:number;name?:string;description?:string};
 export function parseFamily(form:FormData) {
  const name=String(form.get('name')??'').trim();

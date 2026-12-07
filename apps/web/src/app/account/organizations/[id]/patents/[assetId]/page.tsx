@@ -32,7 +32,7 @@ export default async function PatentDetail({params,searchParams}:{params:Promise
   const {id,assetId}=await params;
   if(!uuid.test(assetId)) notFound();
   const {supabase,organization,canWrite,canReadValuation,canAudit}=await patentAccess(id);
-  const [{data:asset,error},{data:families,error:familyError}]=await Promise.all([supabase.from('patent_assets').select('id,updated_at,family_id,title,jurisdiction,application_number,publication_number,registration_number,rights_holder,inventors,filing_date,priority_date,legal_status,source,verified_date').eq('organization_id',id).eq('id',assetId).maybeSingle(),supabase.from('patent_families').select('id,name').eq('organization_id',id).order('name').limit(200)]);
+  const [{data:asset,error},{data:families,error:familyError}]=await Promise.all([supabase.from('patent_assets').select('id,record_number,updated_at,family_id,title,jurisdiction,application_number,publication_number,registration_number,rights_holder,inventors,filing_date,priority_date,legal_status,source,verified_date').eq('organization_id',id).eq('id',assetId).maybeSingle(),supabase.from('patent_families').select('id,name').eq('organization_id',id).order('name').limit(200)]);
   if(error || !asset) notFound();
   const item=asset as Asset,flags=await searchParams;
   const familyReturn = familyReturnQuery(flags);
@@ -121,6 +121,7 @@ export default async function PatentDetail({params,searchParams}:{params:Promise
         actions={<>{canWrite && !familyMissing && <a className="record-primary" href="#edit-patent">정보 수정</a>}
           <PatentPrintButton/><Link className="ipf-button" href={recordHref+'/follow-up'} prefetch={false}>후속 업무</Link>{canWrite && <Link className="ipf-button" href={recordHref + '/marketplace'} prefetch={false}>거래 게시물 관리</Link>}</>}>
         <dl className="ipf-highlight-fields">
+          <div><dt>레코드 식별번호</dt><dd><span data-testid="asset-record-number">{asset.record_number}</span></dd></div>
           <div><dt>관할</dt><dd>{item.jurisdiction || '미입력'}</dd></div>
           <div><dt>법적 상태</dt><dd><PatentStatus value={item.legal_status}/></dd></div>
           <div><dt>출원번호</dt><dd>{item.application_number || '미입력'}</dd></div>

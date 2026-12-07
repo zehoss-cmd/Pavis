@@ -21,7 +21,7 @@ export default async function Families({params,searchParams}:{params:Promise<{id
  if(pattern) query=query.ilike('name',pattern);
  const [result,current]=await Promise.all([
   query.order('name').order('id').range((page-1)*size,page*size-1),
-  selected?supabase.from('trademark_families').select(familyColumns).eq('organization_id',id).eq('id',selected).maybeSingle():null,
+  selected?supabase.from('trademark_families').select(familyColumns+',record_number').eq('organization_id',id).eq('id',selected).maybeSingle():null,
  ]);
  const rows=(result.data??[]) as TrademarkFamily[], family=current?.data as TrademarkFamily|null;
  const lastPage=Math.max(1,Math.ceil((result.count??0)/size));
@@ -47,6 +47,7 @@ export default async function Families({params,searchParams}:{params:Promise<{id
     current?.error?<section className={styles.panel}><LoadError message="패밀리 정보를 불러오지 못했습니다."/></section>:
     family?<section className={styles.panel} aria-label="선택한 상표패밀리">
       <h2>{family.name}</h2>
+      <p>레코드 식별번호: <span data-testid="family-record-number">{family.record_number}</span></p>
       {flags.saved==='1'&&<p role="status">패밀리를 저장했습니다.</p>}
       <p className={styles.preLine}>{family.description??'내부 설명 없음'}</p>
       <nav className={styles.pager} aria-label="패밀리 관련 상표"><Link href={base+'?family='+family.id}>연결 상표 보기</Link>{canWrite&&<Link href={base+'/new?family='+family.id}>이 패밀리에 상표 등록</Link>}</nav>
