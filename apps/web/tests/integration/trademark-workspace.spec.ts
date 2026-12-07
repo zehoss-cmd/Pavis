@@ -47,3 +47,54 @@ test('registers, searches and edits private trademarks through the workspace on 
  await expect(page.getByText('상표 1건',{exact:true})).toBeVisible();
  expect(await page.locator('body').evaluate(body=>body.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(1);
 });
+
+test('groups marks in a private family and isolates upcoming registered renewals on mobile',async({page})=>{
+ const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+ if(url!=='http://127.0.0.1:54321'||!key) throw new Error('Requires disposable local Supabase');
+ const api=createClient(url,key),email='family-workspace-'+randomUUID()+'@example.com',password='Qa9'+randomUUID();
+ const signup=await api.auth.signUp({email,password});
+ if(signup.error) throw signup.error;
+ const org=await api.rpc('create_organization',{org_name:'가상 패밀리 테스트'});
+ if(org.error) throw org.error;
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/login');
+ await page.getByLabel('Email address').fill(email);
+ await page.getByLabel('Password',{exact:true}).fill(password);
+ await page.getByRole('button',{name:'Sign in'}).click();
+ await expect(page).toHaveURL(/\/account$/);
+
+ await page.getByRole('link',{name:'상표 자산',exact:true}).click();
+ await page.getByRole('link',{name:'상표패밀리',exact:true}).click();
+ await page.getByRole('link',{name:'패밀리 추가',exact:true}).click();
+ await page.getByRole('textbox',{name:'패밀리명',exact:true}).fill('북극성 패밀리');
+ await page.getByRole('button',{name:'패밀리 저장',exact:true}).click();
+ await expect(page.getByText('패밀리를 저장했습니다.',{exact:true})).toBeVisible();
+ const family=new URL(page.url()).searchParams.get('selected');
+ if(!family) throw new Error('Saved family was not selected');
+
+ await page.getByRole('link',{name:'이 패밀리에 상표 등록',exact:true}).click();
+ const picker=page.getByRole('combobox',{name:'상표패밀리',exact:true});
+ await expect(picker).toHaveValue(family);
+ await page.getByRole('textbox',{name:'표장명 (필수)',exact:true}).fill('북극성 한국');
+ await page.getByRole('combobox',{name:'상태',exact:true}).selectOption('registered');
+ const due=new Date(Date.now()+15*86_400_000).toISOString().slice(0,10);
+ await page.getByLabel('갱신 예정일',{exact:true}).fill(due);
+ await page.getByRole('button',{name:'상표 등록',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'북극성 한국',exact:true})).toBeVisible();
+ await expect(page.getByRole('link',{name:'북극성 패밀리',exact:true})).toBeVisible();
+ const base='/account/organizations/'+org.data+'/trademarks';
+ const testData=await api.from('trademark_assets').insert([
+  {organization_id:org.data,mark_name:'북극성 미등록',jurisdiction:'US',status:'filed',family_id:family,renewal_date:due},
+  {organization_id:org.data,mark_name:'북극성 일본',jurisdiction:'JP',status:'registered',family_id:family},
+ ]);
+ if(testData.error) throw testData.error;
+ await page.goto(base+'?family='+family);
+ await page.getByRole('link',{name:'오늘~30일',exact:true}).click();
+ await expect(page.getByRole('link',{name:'북극성 한국',exact:true})).toBeVisible();
+ await expect(page.getByRole('link',{name:'북극성 미등록',exact:true})).toHaveCount(0);
+ await expect(page.getByRole('link',{name:'북극성 일본',exact:true})).toHaveCount(0);
+ await page.getByRole('link',{name:'예정일 미입력',exact:true}).click();
+ await expect(page.getByRole('link',{name:'북극성 일본',exact:true})).toBeVisible();
+ await expect(page.getByRole('link',{name:'북극성 한국',exact:true})).toHaveCount(0);
+ expect(await page.locator('body').evaluate(body=>body.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(1);
+});

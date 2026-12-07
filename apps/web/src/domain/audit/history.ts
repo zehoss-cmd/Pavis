@@ -81,9 +81,10 @@ export function auditCategoryExpression(category:AuditCategory) {
  if(category==='patent')return 'action.like.patent.%';
  return auditCategories[category].patterns.map(pattern=>'action.'+(pattern.endsWith('%')?'like.':'eq.')+pattern).join(',');
 }
-export type AuditTarget='patent'|'product'|'family'|'portfolio'|'trademark';
-const targetTables:Record<AuditTarget,string>={patent:'patent_assets',trademark:'trademark_assets',product:'product_assets',family:'patent_families',portfolio:'patent_portfolios'};
+export type AuditTarget='patent'|'product'|'family'|'portfolio'|'trademark'|'trademarkFamily';
+const targetTables:Record<AuditTarget,string>={patent:'patent_assets',trademark:'trademark_assets',trademarkFamily:'trademark_families',product:'product_assets',family:'patent_families',portfolio:'patent_portfolios'};
 export function auditTarget(action:string):AuditTarget|null {
+ if(action==='trademark.family.created'||action==='trademark.family.updated')return 'trademarkFamily';
  if(action==='trademark.asset.created'||action==='trademark.asset.updated')return 'trademark';
  if(['patent.asset.created','patent.asset.updated','patent.asset.restored','patent.portfolio.asset.added','patent.portfolio.asset.removed'].includes(action))return 'patent';
  if(['product.insert','product.update','patent.product.restored','product.patent.linked','product.patent.unlinked','product.revenue.review_requested','product.revenue.reviewed','product.revenue.needs_info','product.revenue.approved','product.revenue.rejected'].includes(action))return 'product';
@@ -95,6 +96,7 @@ export const auditTargetTypes=Object.keys(targetTables) as AuditTarget[];
 export const auditTargetTable=(kind:AuditTarget)=>targetTables[kind];
 export function auditTargetHref(org:string,kind:AuditTarget,id:string) {
  if(!auditUuid.test(org)||!auditUuid.test(id))return null;
+ if(kind==='trademarkFamily')return '/account/organizations/'+org+'/trademarks/families?selected='+id;
  const base={patent:'patents',trademark:'trademarks',product:'products',family:'patents/families',portfolio:'portfolios'}[kind];
  return `/account/organizations/${org}/${base}/${id}`;
 }
