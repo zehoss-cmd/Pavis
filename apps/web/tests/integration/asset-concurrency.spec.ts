@@ -15,8 +15,15 @@ test('two accounts in one organization cannot silently overwrite patent or produ
  const org=created.data;
  const invite=await a.client.rpc('create_organization_invitation',{p_org:org,p_email:b.email,p_role:'ip_manager'});if(invite.error)throw invite.error;
  const joined=await b.client.rpc('accept_organization_invitation',{p_invite:invite.data});if(joined.error)throw joined.error;
- const patent=await a.client.from('patent_assets').insert({organization_id:org,title:'원본 특허',jurisdiction:'KR'}).select('id').single();if(patent.error)throw patent.error;
- const product=await a.client.from('product_assets').insert({organization_id:org,name:'원본 제품',launch_year:2024,revenue_year:2025,revenue_currency:'KRW',revenue_amount:100}).select('id').single();if(product.error)throw product.error;
+ const [patent,product]=await Promise.all([
+  a.client.from('patent_assets').insert({organization_id:org,title:'원본 특허',jurisdiction:'KR'}).select('id,record_number').single(),
+  b.client.from('product_assets').insert({organization_id:org,name:'원본 제품',launch_year:2024,revenue_year:2025,revenue_currency:'KRW',revenue_amount:100}).select('id,record_number').single(),
+ ]);
+ if(patent.error)throw patent.error;
+ if(product.error)throw product.error;
+ expect(patent.data.record_number).toMatch(/^[0-9]{18}$/);
+ expect(product.data.record_number).toMatch(/^[0-9]{18}$/);
+ expect(product.data.record_number).not.toBe(patent.data.record_number);
  const ctxA=await browser.newContext({baseURL:'http://127.0.0.1:3200'}),ctxB=await browser.newContext({baseURL:'http://127.0.0.1:3200'});
  try{
   const pa=await ctxA.newPage(),pb=await ctxB.newPage();
@@ -35,6 +42,7 @@ test('two accounts in one organization cannot silently overwrite patent or produ
   const patentEdit=(p:Page)=>p.getByRole('tabpanel',{name:'편집',exact:true});
   for(const page of [pa,pb]){
    await page.goto(patentHref);
+   await expect(page.getByTestId('asset-record-number')).toHaveText(patent.data.record_number);
    await page.getByRole('tab',{name:'편집',exact:true}).click();
    await expect(page.getByLabel('발명의 명칭')).toHaveValue('원본 특허');
   }
@@ -54,11 +62,13 @@ test('two accounts in one organization cannot silently overwrite patent or produ
   await conflict.getByRole('button',{name:'편집 화면에 반영'}).click();
   await expect(patentEdit(pb).getByRole('textbox',{name:'권리자',exact:true})).toHaveValue('첫 계정 권리자');
   await save(pb).click();await expect(pb).toHaveURL(/saved=1/);
+  await expect(pb.getByTestId('asset-record-number')).toHaveText(patent.data.record_number);
   currentPatent=await a.client.from('patent_assets').select('title,rights_holder').eq('id',patent.data.id).single();
   expect(currentPatent.data).toEqual({title:'둘째 계정 특허명',rights_holder:'첫 계정 권리자'});
   const productHref=orgRoot+'/products/'+product.data.id;
   for(const page of [pa,pb]){
    await page.goto(productHref);
+   await expect(page.getByTestId('asset-record-number')).toHaveText(product.data.record_number);
    await expect(page.getByLabel('제품명')).toHaveValue('원본 제품');
   }
   expect(await revision(pa).inputValue()).toBe(await revision(pb).inputValue());
@@ -74,6 +84,7 @@ test('two accounts in one organization cannot silently overwrite patent or produ
   await expect(pb.getByLabel('제품명')).toHaveValue('둘째 계정 제품명');
   await expect(pb.getByLabel('통화',{exact:true})).toHaveValue('KRW');
   await save(pb).click();await expect(pb).toHaveURL(/saved=1/);
+  await expect(pb.getByTestId('asset-record-number')).toHaveText(product.data.record_number);
   const currentProduct=await a.client.from('product_assets').select('name,revenue_amount,revenue_currency').eq('id',product.data.id).single();
   expect(currentProduct.data).toEqual({name:'둘째 계정 제품명',revenue_amount:125,revenue_currency:'KRW'});
  }finally{await Promise.all([ctxA.close(),ctxB.close()]);}
