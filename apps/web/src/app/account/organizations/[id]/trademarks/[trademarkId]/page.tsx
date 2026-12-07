@@ -6,6 +6,7 @@ import { patentAccess } from '@/lib/patents/access';
 import { jurisdictions, markTypes, statuses, trademarkColumns, trademarkFilters, trademarkHref, uuid, type TrademarkRow } from '@/domain/trademarks/registry';
 import { TrademarkForm } from '../trademark-form';
 import {loadFamilyChoices} from '../family-data';
+import {trademarkQualityModes} from '@/domain/trademarks/quality';
 import styles from '../trademark.module.css';
 
 const path = ['draft','filed','examination','registered'] as const;
@@ -36,6 +37,7 @@ export default async function TrademarkDetail({params,searchParams}:{params:Prom
     </section>
     <section className={styles.panel} aria-label="상표 상세 및 편집">
       <nav className={styles.tabs} aria-label="상표 레코드 메뉴"><Link href={viewing} aria-current={!isEditing?'page':undefined}>상세</Link>{canWrite&&<Link href={editing} aria-current={isEditing?'page':undefined}>편집</Link>}</nav>
+      {f.quality&&isEditing&&<p className={styles.result}>점검 항목: <strong>{trademarkQualityModes[f.quality]}</strong></p>}
       {flags.saved==='1'&&<p role="status">상표 정보를 저장했습니다.</p>}
       {isEditing&&familyData?<>{familyData.error&&<p role="alert">패밀리 목록을 불러오지 못했습니다. 이름으로 다시 검색할 수 있습니다.</p>}<TrademarkForm org={id} record={record} filters={f} choices={familyData.items}/></>:<>
         <dl className={styles.details}>

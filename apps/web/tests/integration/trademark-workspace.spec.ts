@@ -98,3 +98,45 @@ test('groups marks in a private family and isolates upcoming registered renewals
  await expect(page.getByRole('link',{name:'북극성 한국',exact:true})).toHaveCount(0);
  expect(await page.locator('body').evaluate(body=>body.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(1);
 });
+
+test('checks organization-scoped trademark gaps and keeps the filter while correcting a record',async({page})=>{
+ const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+ if(url!=='http://127.0.0.1:54321'||!key) throw new Error('Requires disposable local Supabase');
+ const api=createClient(url,key),email='trademark-quality-'+randomUUID()+'@example.com',password='Qa9'+randomUUID();
+ const signup=await api.auth.signUp({email,password});
+ if(signup.error) throw signup.error;
+ const org=await api.rpc('create_organization',{org_name:'가상 상표 점검 기업'});
+ const other=await api.rpc('create_organization',{org_name:'가상 별도 기업'});
+ if(org.error||other.error) throw org.error??other.error;
+ const seed=await api.from('trademark_assets').insert([
+  {organization_id:org.data,mark_name:'점검 등록 한국',jurisdiction:'KR',status:'registered',nice_classes:[]},
+  {organization_id:org.data,mark_name:'점검 출원 한국',jurisdiction:'KR',status:'filed',nice_classes:[9]},
+  {organization_id:org.data,mark_name:'점검 등록 미국',jurisdiction:'US',status:'registered',nice_classes:[]},
+  {organization_id:other.data,mark_name:'점검 타 조직',jurisdiction:'KR',status:'registered',nice_classes:[]},
+ ]);
+ if(seed.error) throw seed.error;
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/login');
+ await page.getByLabel('Email address').fill(email);
+ await page.getByLabel('Password',{exact:true}).fill(password);
+ await page.getByRole('button',{name:'Sign in'}).click();
+ await expect(page).toHaveURL(/\/account$/);
+ await page.goto('/account/organizations/'+org.data+'/trademarks?q='+encodeURIComponent('점검')+'&jurisdiction=KR');
+ const filters=page.getByRole('navigation',{name:'상표 정보 점검 필터'});
+ await expect(filters.getByRole('link',{name:'등록일 누락 · 1건',exact:true})).toBeVisible();
+ await expect(filters.getByRole('link',{name:'지정상품류 미입력 · 1건',exact:true})).toBeVisible();
+ await expect(filters.getByRole('link',{name:'패밀리 미연결 · 2건',exact:true})).toBeVisible();
+ await filters.getByRole('link',{name:'등록번호 누락 · 1건',exact:true}).click();
+ await expect(page.getByRole('link',{name:'점검 출원 한국',exact:true})).toHaveCount(0);
+ await expect(page.getByRole('link',{name:'점검 타 조직',exact:true})).toHaveCount(0);
+ await page.getByRole('link',{name:'점검 등록 한국 정보 보완',exact:true}).click();
+ await expect(page.getByText('점검 항목:',{exact:false})).toBeVisible();
+ await page.getByLabel('등록번호',{exact:true}).fill('40-2260042');
+ await page.getByRole('button',{name:'변경 저장',exact:true}).click();
+ await expect(page).toHaveURL(/quality=registrationNumber.*saved=1/);
+ await page.getByRole('link',{name:'상표 목록',exact:true}).click();
+ await expect(page.getByRole('searchbox',{name:'검색',exact:true})).toHaveValue('점검');
+ await expect(filters.getByRole('link',{name:'등록번호 누락 · 0건',exact:true})).toHaveAttribute('aria-current','page');
+ await expect(page.getByText('조건에 맞는 상표가 없습니다.',{exact:true})).toBeVisible();
+ expect(await page.locator('body').evaluate(body=>body.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(1);
+});

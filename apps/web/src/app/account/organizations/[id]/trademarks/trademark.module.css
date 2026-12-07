@@ -42,3 +42,7 @@
 .familySearch{min-width:0;display:flex;flex-wrap:wrap;gap:.3rem}
 .familySearch input{flex:1 1 7rem}
 .familySearch button{margin:0;padding:3px .4rem;font:inherit}
+.quality{border-top:1px solid #d7e0eb;border-bottom:1px solid #d7e0eb;margin:.8rem 0;padding:3px 0}
+.quality h2{margin:.4rem 0 .2rem}
+.quality p{margin:0;color:#405972;font-size:.875em}
+.quickEdit{display:block;width:fit-content;padding:3px 0;font-size:.875em;font-weight:500}

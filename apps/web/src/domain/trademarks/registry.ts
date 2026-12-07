@@ -1,3 +1,4 @@
+import {trademarkQualityModes,type TrademarkQualityMode} from './quality.ts';
 import {renewalModes} from './workspace.ts';
 export const statuses = {
   draft: '준비 중', filed: '출원', examination: '심사', registered: '등록',
@@ -56,8 +57,10 @@ export function trademarkFilters(params:Record<string,string|string[]|undefined>
   const one=(key:string)=>typeof params[key]==='string'?params[key]:'';
   const q=one('q').trim().replace(/[\u0000-\u001f\u007f]/g,' ').slice(0,100);
   const status=one('status'), jurisdiction=one('jurisdiction'), family=one('family'), renewal=one('renewal');
+  const requestedQuality=one('quality');
+  const quality:TrademarkQualityMode|''=isOption(trademarkQualityModes,requestedQuality)?requestedQuality:'';
   const raw=one('page'), page=/^\d{1,5}$/.test(raw)?Math.max(1,Number(raw)):1;
-  return {q,status:isOption(statuses,status)?status:'',jurisdiction:isOption(jurisdictions,jurisdiction)?jurisdiction:'',family:uuid.test(family)?family:'',renewal:isOption(renewalModes,renewal)?renewal:'',page};
+  return {q,status:isOption(statuses,status)?status:'',jurisdiction:isOption(jurisdictions,jurisdiction)?jurisdiction:'',family:uuid.test(family)?family:'',renewal:isOption(renewalModes,renewal)?renewal:'',quality,page};
 }
 export function trademarkHref(base:string, f:ReturnType<typeof trademarkFilters>, page=f.page) {
   const qs=new URLSearchParams();
@@ -66,6 +69,7 @@ export function trademarkHref(base:string, f:ReturnType<typeof trademarkFilters>
   if(f.jurisdiction) qs.set('jurisdiction',f.jurisdiction);
   if(f.family) qs.set('family',f.family);
   if(f.renewal) qs.set('renewal',f.renewal);
+  if(f.quality) qs.set('quality',f.quality);
   if(page>1) qs.set('page',String(page));
   return base+(qs.size?'?'+qs.toString():'');
 }

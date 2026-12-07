@@ -23,6 +23,6 @@ export async function saveTrademark(org:string, id:string|null, version:string|n
   const base='/account/organizations/'+org+'/trademarks';
   revalidatePath(base);
   const detail=base+'/'+result.data.id;
-  const href=returnFilters?trademarkHref(detail,trademarkFilters({q:returnFilters.q,status:returnFilters.status,jurisdiction:returnFilters.jurisdiction,family:returnFilters.family,renewal:returnFilters.renewal,page:String(returnFilters.page)})):detail;
+  const href=returnFilters?trademarkHref(detail,trademarkFilters({q:returnFilters.q,status:returnFilters.status,jurisdiction:returnFilters.jurisdiction,family:returnFilters.family,renewal:returnFilters.renewal,quality:returnFilters.quality,page:String(returnFilters.page)})):detail;
   redirect(href+(href.includes('?')?'&':'?')+'saved=1');
 }
