@@ -20,6 +20,8 @@ const labels: Record<string, string> = {
   'patent.family.updated': '특허 패밀리 수정',
   'patent.family.deleted': '특허 패밀리 삭제',
   'patent.family.restored': '특허 패밀리 복구',
+  'trademark.asset.created': '상표 자산 등록',
+  'trademark.asset.updated': '상표 자산 수정',
   'patent.asset.created': '특허 자산 등록',
   'patent.asset.updated': '특허 자산 수정',
   'patent.asset.deleted': '특허 자산 삭제',

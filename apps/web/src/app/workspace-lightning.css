@@ -90,6 +90,7 @@
 }
 .workspace .record-page-icon svg { width: 23px; height: 23px; }
 .workspace .record-page-icon[data-kind="patent"] { background: #4b4b99; }
+.workspace .record-page-icon[data-kind="trademark"] { background: #694281; }
 .workspace .record-page-icon[data-kind="product"] { background: #14665e; }
 .workspace .record-page-icon[data-kind="portfolio"] { background: #77501e; }
 .workspace .record-page-icon[data-kind="valuation"] { background: #155c93; }
