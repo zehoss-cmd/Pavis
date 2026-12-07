@@ -2,7 +2,7 @@
 .community-page a {color:#0959a4;text-underline-offset:.15em}
 .community-page h1,.community-page h2,.community-page h3,.community-page p {margin:0}
 .community-header,.community-card,.community-org,.community-compose {padding:.85rem 1rem;border:1px solid #c9d7e5;background:#fff;border-radius:.55rem;min-width:0;display:grid;gap:.55rem}
-.community-header {border-top:.24rem solid #2173be}
+.community-header {height:auto;align-items:initial;justify-content:initial;border-top:.24rem solid #2173be}
 .community-header h1 {font-size:1.7rem;line-height:1.2}
 .community-header .community-kicker {font-size:.8rem;text-transform:uppercase;color:#225e98;font-weight:700;margin-top:.3rem}
 .community-page h2 {font-size:1.25rem}

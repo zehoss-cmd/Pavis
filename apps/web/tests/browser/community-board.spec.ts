@@ -13,6 +13,8 @@ test('common feed shows privacy defaults and public thread identifiers only',asy
  await expect(form.getByLabel('글에 회사명 표시')).not.toBeChecked();
  await expect(form.getByLabel('다른 회사의 PAVIS 회원도 이 글을 볼 수 있음을 확인했습니다.')).not.toBeChecked();
  expect(await page.locator('main').evaluate(element=>element.scrollWidth<=element.clientWidth)).toBe(true);
+ const contained=await page.locator(".community-header").evaluate(el=>el.getBoundingClientRect().bottom>=(el.lastElementChild?.getBoundingClientRect().bottom??Infinity));
+ expect(contained).toBe(true);
  if(process.env.PAVIS_COMMUNITY_SCREENSHOT&&testInfo.project.name==='mobile')
   await page.screenshot({path:process.env.PAVIS_COMMUNITY_SCREENSHOT,fullPage:true});
 });
