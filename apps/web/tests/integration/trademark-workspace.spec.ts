@@ -109,10 +109,10 @@ test('checks organization-scoped trademark gaps and keeps the filter while corre
  const other=await api.rpc('create_organization',{org_name:'가상 별도 기업'});
  if(org.error||other.error) throw org.error??other.error;
  const seed=await api.from('trademark_assets').insert([
-  {organization_id:org.data,mark_name:'점검 등록 한국',jurisdiction:'KR',status:'registered'},
+  {organization_id:org.data,mark_name:'점검 등록 한국',jurisdiction:'KR',status:'registered',nice_classes:[]},
   {organization_id:org.data,mark_name:'점검 출원 한국',jurisdiction:'KR',status:'filed',nice_classes:[9]},
-  {organization_id:org.data,mark_name:'점검 등록 미국',jurisdiction:'US',status:'registered'},
-  {organization_id:other.data,mark_name:'점검 타 조직',jurisdiction:'KR',status:'registered'},
+  {organization_id:org.data,mark_name:'점검 등록 미국',jurisdiction:'US',status:'registered',nice_classes:[]},
+  {organization_id:other.data,mark_name:'점검 타 조직',jurisdiction:'KR',status:'registered',nice_classes:[]},
  ]);
  if(seed.error) throw seed.error;
  await page.setViewportSize({width:390,height:844});
