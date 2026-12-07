@@ -25,7 +25,7 @@ export function TrademarkForm({org,record,filters}:{org:string;record?:Trademark
       <label>출원일<input type="date" name="filing_date" defaultValue={value('filing_date')}/></label>
       <label>등록일<input type="date" name="registration_date" defaultValue={value('registration_date')}/></label>
       <label>갱신 예정일<input type="date" name="renewal_date" defaultValue={value('renewal_date')}/></label>
-      <label>지정상품류<input name="nice_classes" maxLength={180} defaultValue={value('nice_classes')} placeholder="예: 29, 30, 35" aria-describedby="trademark-class-help"/><small id="trademark-class-help">1~45류를 쉼표로 구분합니다.</small></label>
+      <div><label>지정상품류<input name="nice_classes" maxLength={180} defaultValue={value('nice_classes')} placeholder="예: 29, 30, 35" aria-describedby="trademark-class-help"/></label><small id="trademark-class-help">1~45류를 쉼표로 구분합니다.</small></div>
       <label className={styles.full}>지정상품·서비스<textarea name="goods_services" maxLength={6000} rows={3} defaultValue={value('goods_services')}/></label>
       <label className={styles.full}>내부 메모<textarea name="notes" maxLength={4000} rows={2} defaultValue={value('notes')}/></label>
     </fieldset>
