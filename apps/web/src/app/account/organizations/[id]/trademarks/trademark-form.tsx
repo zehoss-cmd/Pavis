@@ -2,9 +2,10 @@
 import { useActionState } from 'react';
 import { jurisdictions, markTypes, statuses, type trademarkFilters, type TrademarkRow } from '@/domain/trademarks/registry';
 import { saveTrademark } from './actions';
+import {TrademarkFamilyPicker,type FamilyChoice} from './family-picker';
 import styles from './trademark.module.css';
 
-export function TrademarkForm({org,record,filters}:{org:string;record?:TrademarkRow;filters?:ReturnType<typeof trademarkFilters>}) {
+export function TrademarkForm({org,record,filters,choices,initialFamily}:{org:string;record?:TrademarkRow;filters?:ReturnType<typeof trademarkFilters>;choices:FamilyChoice[];initialFamily?:string}) {
   const [state,action,pending]=useActionState(saveTrademark.bind(null,org,record?.id??null,record?.updated_at??null,filters??null),{});
   const value=(key:keyof TrademarkRow,fallback='')=>{
     if(state.values?.[key]!==undefined) return state.values[key];
@@ -18,6 +19,7 @@ export function TrademarkForm({org,record,filters}:{org:string;record?:Trademark
       <label>표장 유형<select aria-label="표장 유형" name="mark_type" defaultValue={value('mark_type','word')}>{Object.entries(markTypes).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
       <label>관할<select aria-label="관할" name="jurisdiction" defaultValue={value('jurisdiction','KR')}>{Object.entries(jurisdictions).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
       <label>상태<select aria-label="상태" name="status" defaultValue={value('status','draft')}>{Object.entries(statuses).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+      <TrademarkFamilyPicker org={org} selected={value('family_id',initialFamily??'')} choices={choices}/>
       <label>관리번호<input name="management_number" maxLength={80} defaultValue={value('management_number')}/></label>
       <label>출원인·권리자<input name="owner_name" maxLength={200} defaultValue={value('owner_name')}/></label>
       <label>출원번호<input name="application_number" maxLength={80} defaultValue={value('application_number')}/></label>

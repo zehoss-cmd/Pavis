@@ -5,6 +5,7 @@ import { WorkspacePageHeader } from '@/components/workspace-page-header';
 import { patentAccess } from '@/lib/patents/access';
 import { jurisdictions, markTypes, statuses, trademarkColumns, trademarkFilters, trademarkHref, uuid, type TrademarkRow } from '@/domain/trademarks/registry';
 import { TrademarkForm } from '../trademark-form';
+import {loadFamilyChoices} from '../family-data';
 import styles from '../trademark.module.css';
 
 const path = ['draft','filed','examination','registered'] as const;
@@ -19,11 +20,14 @@ export default async function TrademarkDetail({params,searchParams}:{params:Prom
   const record=data as TrademarkRow, base='/account/organizations/'+id+'/trademarks', f=trademarkFilters(flags);
   const viewing=trademarkHref(base+'/'+trademarkId,f), editing=viewing+(viewing.includes('?')?'&':'?')+'tab=edit';
   const isEditing=canWrite&&flags.tab==='edit';
+  const familyData=isEditing?await loadFamilyChoices(supabase,id,record.family_id):null;
+  const family=familyData?.selected??(!isEditing&&record.family_id?(await supabase.from('trademark_families').select('id,name').eq('organization_id',id).eq('id',record.family_id).maybeSingle()).data:null);
   return <main className={styles.shell}>
     <WorkspacePageHeader kind="trademark" context={organization.name+' / 상표'} title={record.mark_name}
       actions={<><Link className="ipf-button" href={trademarkHref(base,f)}>상표 목록</Link>{canWrite&&!isEditing&&<Link className={styles.primary} href={editing}>정보 수정</Link>}</>}>
       <dl className={styles.highlights}>
         {[['관할',jurisdictions[record.jurisdiction]],['상태',statuses[record.status]],['관리번호',record.management_number],['출원번호',record.application_number],['등록번호',record.registration_number],['갱신 예정일',record.renewal_date]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v??'—'}</dd></div>)}
+        <div><dt>상표패밀리</dt><dd>{family?<Link href={base+'/families?selected='+family.id}>{family.name}</Link>:record.family_id?'불러오지 못함':'연결 없음'}</dd></div>
       </dl>
     </WorkspacePageHeader>
     <section className={styles.panel} aria-label="상표 진행 상태">
@@ -33,7 +37,7 @@ export default async function TrademarkDetail({params,searchParams}:{params:Prom
     <section className={styles.panel} aria-label="상표 상세 및 편집">
       <nav className={styles.tabs} aria-label="상표 레코드 메뉴"><Link href={viewing} aria-current={!isEditing?'page':undefined}>상세</Link>{canWrite&&<Link href={editing} aria-current={isEditing?'page':undefined}>편집</Link>}</nav>
       {flags.saved==='1'&&<p role="status">상표 정보를 저장했습니다.</p>}
-      {isEditing?<TrademarkForm org={id} record={record} filters={f}/>:<>
+      {isEditing&&familyData?<>{familyData.error&&<p role="alert">패밀리 목록을 불러오지 못했습니다. 이름으로 다시 검색할 수 있습니다.</p>}<TrademarkForm org={id} record={record} filters={f} choices={familyData.items}/></>:<>
         <dl className={styles.details}>
           {[['표장 유형',markTypes[record.mark_type]],['출원인·권리자',record.owner_name],['지정상품류',record.nice_classes.join(', ')||null],['출원일',record.filing_date],['등록일',record.registration_date],['최종 수정',dateTime.format(new Date(record.updated_at))]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v??'—'}</dd></div>)}
         </dl>

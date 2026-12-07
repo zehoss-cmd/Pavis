@@ -33,3 +33,12 @@
 @media (max-width:540px){.fieldset{grid-template-columns:minmax(0,1fr)}.highlights,.details{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .shell .primary{display:inline-flex;align-items:center;padding:3px .65rem;border-radius:.25rem;border:1px solid #12599c;background:#12599c;color:white;font-weight:650;line-height:1.45;text-decoration:none;cursor:pointer}
 .shell .primary:disabled{opacity:.65;cursor:wait}
+.renewalNav{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;margin:.6rem 0}
+.renewalNav a,.familyList a{display:inline-block;padding:3px .5rem;border:1px solid #ccd9e8;border-radius:.3rem;background:#f7f9fc;text-decoration:none;color:#184a78}
+.renewalNav a[aria-current],.familyList a[aria-current]{background:#e6f1fd;border-color:#3375ae;font-weight:700}
+.familyList{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:.45rem}
+.familyList a{overflow-wrap:anywhere;max-width:100%}
+.familyPicker{min-width:0;display:grid;align-content:start;gap:.25rem}
+.familySearch{min-width:0;display:flex;flex-wrap:wrap;gap:.3rem}
+.familySearch input{flex:1 1 7rem}
+.familySearch button{margin:0;padding:3px .4rem;font:inherit}

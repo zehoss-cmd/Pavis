@@ -24,5 +24,5 @@ test('keeps list navigation on the same search and limits the accepted filters',
  const url=new URL(trademarkHref('/trademarks',query),'http://localhost');
  assert.equal(url.searchParams.get('q'),'상표 A');
  assert.equal(url.searchParams.get('page'),'2');
- assert.deepEqual(trademarkFilters({status:'x',jurisdiction:['KR','US'],page:'0'}),{q:'',status:'',jurisdiction:'',page:1});
+ assert.deepEqual(trademarkFilters({status:'x',jurisdiction:['KR','US'],page:'0'}),{q:'',status:'',jurisdiction:'',family:'',renewal:'',page:1});
 });
