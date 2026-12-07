@@ -32,6 +32,7 @@ export default async function Organization({params,searchParams}:{
   isAdmin?supabase.rpc('community_settings',{p_organization_id:id}).maybeSingle():null,
   searchParams,
  ]);
+ const community=communityResult?.data as {can_manage?:unknown;allow_company_name?:unknown}|null|undefined;
  const members=(Array.isArray(result?.data)?result.data:[]) as Member[];
  const invitations=(Array.isArray(inviteResult?.data)?inviteResult.data:[]) as Invitation[];
  return <main className="auth-page"><Link href="/account" className="logo">◈ <span>PAVIS</span></Link><div className="auth-card">
@@ -45,8 +46,8 @@ export default async function Organization({params,searchParams}:{
   {flags.updated&&<p className="form-message" role="status">구성원 권한을 변경했습니다.</p>}
   {flags.error&&<p className="form-message" role="alert">변경하지 못했습니다. 입력과 권한을 확인해 주세요. 마지막 활성 관리자 해제 또는 비활성화는 제한됩니다.</p>}
   {isAdmin?<><Link href={`/account/organizations/${id}/audit`}>활동 이력 보기</Link>
-   <CommunityCompanySettings organization={id} allowed={communityResult?.data?.allow_company_name===true}
-    failed={!!communityResult?.error||communityResult?.data?.can_manage!==true||typeof communityResult.data.allow_company_name!=='boolean'}
+   <CommunityCompanySettings organization={id} allowed={community?.allow_company_name===true}
+    failed={!!communityResult?.error||community?.can_manage!==true||typeof community?.allow_company_name!=='boolean'}
     saved={flags.community_saved==='1'} saveFailed={flags.community_error==='1'} action={setCommunityCompanyName}/>
    {result?.error?<p className="form-message" role="alert">구성원 목록을 불러오지 못했습니다.</p>
     :<MemberWorkspace key={id+':'+user.id} org={id} account={user.id} members={members} save={updateMember}/>}
