@@ -10,7 +10,7 @@ export const jurisdictions = {
 } as const;
 export const markTypes = {word:'문자', figurative:'도형', combined:'결합', other:'기타'} as const;
 export const uuid = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
-export const trademarkColumns = 'id,mark_name,mark_type,jurisdiction,status,management_number,application_number,registration_number,owner_name,nice_classes,filing_date,registration_date,renewal_date,goods_services,notes,updated_at,family_id';
+export const trademarkColumns = 'id,record_number,mark_name,mark_type,jurisdiction,status,management_number,application_number,registration_number,owner_name,nice_classes,filing_date,registration_date,renewal_date,goods_services,notes,updated_at,family_id';
 type Status = keyof typeof statuses;
 type Jurisdiction = keyof typeof jurisdictions;
 type MarkType = keyof typeof markTypes;
@@ -20,7 +20,7 @@ export type TrademarkInput = {
   nice_classes:number[]; filing_date:string|null; registration_date:string|null; renewal_date:string|null;
   goods_services:string|null; notes:string|null;
 };
-export type TrademarkRow = TrademarkInput & {id:string; updated_at:string};
+export type TrademarkRow = TrademarkInput & {id:string; record_number:string; updated_at:string};
 export type TrademarkState = {error?:string; attempt?:number; values?:Record<string,string>};
 const limits = {mark_name:200,management_number:80,application_number:80,registration_number:80,owner_name:200,goods_services:6000,notes:4000} as const;
 export const isOption = <T extends object>(options:T, value:string):value is Extract<keyof T,string> => Object.hasOwn(options,value);

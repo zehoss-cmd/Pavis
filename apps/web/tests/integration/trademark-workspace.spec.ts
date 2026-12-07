@@ -69,6 +69,8 @@ test('groups marks in a private family and isolates upcoming registered renewals
  await page.getByRole('textbox',{name:'패밀리명',exact:true}).fill('북극성 패밀리');
  await page.getByRole('button',{name:'패밀리 저장',exact:true}).click();
  await expect(page.getByText('패밀리를 저장했습니다.',{exact:true})).toBeVisible();
+ await expect(page.getByTestId('family-record-number')).toHaveText(/^\d{18}$/);
+ const familyNumber=await page.getByTestId('family-record-number').textContent();
  const family=new URL(page.url()).searchParams.get('selected');
  if(!family) throw new Error('Saved family was not selected');
 
@@ -81,6 +83,8 @@ test('groups marks in a private family and isolates upcoming registered renewals
  await page.getByLabel('갱신 예정일',{exact:true}).fill(due);
  await page.getByRole('button',{name:'상표 등록',exact:true}).click();
  await expect(page.getByRole('heading',{name:'북극성 한국',exact:true})).toBeVisible();
+ await expect(page.getByTestId('asset-record-number')).toHaveText(/^\d{18}$/);
+ expect(await page.getByTestId('asset-record-number').textContent()).not.toBe(familyNumber);
  await expect(page.getByRole('link',{name:'북극성 패밀리',exact:true})).toBeVisible();
  const base='/account/organizations/'+org.data+'/trademarks';
  const testData=await api.from('trademark_assets').insert([
