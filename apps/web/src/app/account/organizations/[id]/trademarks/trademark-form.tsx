@@ -15,9 +15,9 @@ export function TrademarkForm({org,record,filters}:{org:string;record?:Trademark
     {state.error&&<p className={styles.error} role="alert">{state.error}</p>}
     <fieldset key={state.attempt??0} disabled={pending} className={styles.fieldset}>
       <label>표장명 (필수)<input name="mark_name" required maxLength={200} defaultValue={value('mark_name')}/></label>
-      <label>표장 유형<select name="mark_type" defaultValue={value('mark_type','word')}>{Object.entries(markTypes).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-      <label>관할<select name="jurisdiction" defaultValue={value('jurisdiction','KR')}>{Object.entries(jurisdictions).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-      <label>상태<select name="status" defaultValue={value('status','draft')}>{Object.entries(statuses).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+      <label>표장 유형<select aria-label="표장 유형" name="mark_type" defaultValue={value('mark_type','word')}>{Object.entries(markTypes).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+      <label>관할<select aria-label="관할" name="jurisdiction" defaultValue={value('jurisdiction','KR')}>{Object.entries(jurisdictions).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+      <label>상태<select aria-label="상태" name="status" defaultValue={value('status','draft')}>{Object.entries(statuses).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
       <label>관리번호<input name="management_number" maxLength={80} defaultValue={value('management_number')}/></label>
       <label>출원인·권리자<input name="owner_name" maxLength={200} defaultValue={value('owner_name')}/></label>
       <label>출원번호<input name="application_number" maxLength={80} defaultValue={value('application_number')}/></label>

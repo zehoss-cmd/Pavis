@@ -32,13 +32,13 @@ test('registers, searches and edits private trademarks through the workspace on 
 
  await page.getByRole('link',{name:'상표 목록',exact:true}).click();
  await page.getByRole('searchbox',{name:'검색',exact:true}).fill('0000042');
- await page.getByLabel('관할',{exact:true}).selectOption('KR');
+ await page.getByRole('combobox',{name:'관할',exact:true}).selectOption('KR');
  await page.getByRole('button',{name:'검색',exact:true}).click();
  await expect(page).toHaveURL(/q=0000042/);
  await expect(page.getByText('상표 1건',{exact:true})).toBeVisible();
  await page.getByRole('link',{name:'가상 테스트 상표'}).click();
  await page.getByRole('link',{name:'정보 수정',exact:true}).click();
- await page.getByLabel('상태',{exact:true}).selectOption('filed');
+ await page.getByRole('combobox',{name:'상태',exact:true}).selectOption('filed');
  await page.getByRole('button',{name:'변경 저장',exact:true}).click();
  await expect(page).toHaveURL(/q=0000042.*saved=1/);
  await expect(page.locator('[aria-current="step"]')).toHaveText('출원');

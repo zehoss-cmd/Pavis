@@ -24,8 +24,8 @@ export default async function TrademarkList({params,searchParams}:{params:Promis
     <section className={styles.panel} aria-label="상표 검색 및 목록">
       <form action={base} className={styles.filters}>
         <label>검색<input name="q" type="search" defaultValue={f.q} maxLength={100} placeholder="표장명, 권리자, 번호"/></label>
-        <label>관할<select name="jurisdiction" defaultValue={f.jurisdiction}><option value="">전체 관할</option>{Object.entries(jurisdictions).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-        <label>상태<select name="status" defaultValue={f.status}><option value="">전체 상태</option>{Object.entries(statuses).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+        <label>관할<select aria-label="관할" name="jurisdiction" defaultValue={f.jurisdiction}><option value="">전체 관할</option>{Object.entries(jurisdictions).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+        <label>상태<select aria-label="상태" name="status" defaultValue={f.status}><option value="">전체 상태</option>{Object.entries(statuses).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
         <button className="ipf-button">검색</button><Link className="ipf-button" href={base}>초기화</Link>
       </form>
       {error?<LoadError message="상표를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요."/>:<>
