@@ -2,6 +2,7 @@ export const auditPageSize=40;
 export const auditCategories={
  organization:{label:'조직·구성원',patterns:['organization.%']},
  patent:{label:'특허·패밀리·포트폴리오',patterns:['patent.%']},
+ trademark:{label:'상표',patterns:['trademark.%']},
  product:{label:'제품',patterns:['product.%','patent.product.restored']},
  valuation:{label:'가치평가',patterns:['valuation.%','patent.valuation.restored','patent.royalty_dcf.restored']},
  marketplace:{label:'거래 게시',patterns:['marketplace.%']},
@@ -80,9 +81,10 @@ export function auditCategoryExpression(category:AuditCategory) {
  if(category==='patent')return 'action.like.patent.%';
  return auditCategories[category].patterns.map(pattern=>'action.'+(pattern.endsWith('%')?'like.':'eq.')+pattern).join(',');
 }
-export type AuditTarget='patent'|'product'|'family'|'portfolio';
-const targetTables:Record<AuditTarget,string>={patent:'patent_assets',product:'product_assets',family:'patent_families',portfolio:'patent_portfolios'};
+export type AuditTarget='patent'|'product'|'family'|'portfolio'|'trademark';
+const targetTables:Record<AuditTarget,string>={patent:'patent_assets',trademark:'trademark_assets',product:'product_assets',family:'patent_families',portfolio:'patent_portfolios'};
 export function auditTarget(action:string):AuditTarget|null {
+ if(action==='trademark.asset.created'||action==='trademark.asset.updated')return 'trademark';
  if(['patent.asset.created','patent.asset.updated','patent.asset.restored','patent.portfolio.asset.added','patent.portfolio.asset.removed'].includes(action))return 'patent';
  if(['product.insert','product.update','patent.product.restored','product.patent.linked','product.patent.unlinked','product.revenue.review_requested','product.revenue.reviewed','product.revenue.needs_info','product.revenue.approved','product.revenue.rejected'].includes(action))return 'product';
  if(['patent.family.created','patent.family.updated','patent.family.restored'].includes(action))return 'family';
@@ -93,7 +95,7 @@ export const auditTargetTypes=Object.keys(targetTables) as AuditTarget[];
 export const auditTargetTable=(kind:AuditTarget)=>targetTables[kind];
 export function auditTargetHref(org:string,kind:AuditTarget,id:string) {
  if(!auditUuid.test(org)||!auditUuid.test(id))return null;
- const base={patent:'patents',product:'products',family:'patents/families',portfolio:'portfolios'}[kind];
+ const base={patent:'patents',trademark:'trademarks',product:'products',family:'patents/families',portfolio:'portfolios'}[kind];
  return `/account/organizations/${org}/${base}/${id}`;
 }
 
@@ -103,9 +105,9 @@ export const auditAssetDeleteKinds={
  'valuation.deleted':'valuation','valuation.dcf.deleted':'royalty_dcf',
 } as const;
 export type AuditRecycleKind=(typeof auditAssetDeleteKinds)[keyof typeof auditAssetDeleteKinds];
-const targetRecycleKinds:Record<AuditTarget,AuditRecycleKind>={patent:'asset',product:'product',family:'family',portfolio:'portfolio'};
+const targetRecycleKinds:Partial<Record<AuditTarget,AuditRecycleKind>>={patent:'asset',product:'product',family:'family',portfolio:'portfolio'};
 export const auditRecycleKind=(action:string,kind:AuditTarget|null)=>Object.hasOwn(auditAssetDeleteKinds,action)
- ?auditAssetDeleteKinds[action as keyof typeof auditAssetDeleteKinds]:kind?targetRecycleKinds[kind]:null;
+ ?auditAssetDeleteKinds[action as keyof typeof auditAssetDeleteKinds]:kind?targetRecycleKinds[kind]??null:null;
 
 export function auditEvidenceHref(org:string,kind:AuditTarget,id:string,action:string) {
  const base=auditTargetHref(org,kind,id);

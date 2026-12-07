@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { WorkspaceIcon } from './workspace-icon';
 
-type Kind = 'patent' | 'product' | 'portfolio' | 'valuation' | 'organization';
+type Kind = 'patent' | 'trademark' | 'product' | 'portfolio' | 'valuation' | 'organization';
 
 export function WorkspacePageHeader({kind,context,title,description,actions,children}:{
  kind:Kind;context:string;title:string;description?:ReactNode;actions?:ReactNode;children?:ReactNode;
