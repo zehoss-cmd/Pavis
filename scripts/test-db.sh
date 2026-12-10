@@ -32,3 +32,6 @@ PGPASSWORD=postgres "${psql_command[@]}" < supabase/tests/trademark_family_renew
 
 printf "Running concurrent administrator changes\n"
 python3 scripts/test-last-admin-concurrency.py
+
+printf 'Running %s\n' supabase/tests/community_board.sql
+PGPASSWORD=postgres "${psql_command[@]}" < supabase/tests/community_board.sql

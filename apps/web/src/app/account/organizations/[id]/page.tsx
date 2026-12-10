@@ -8,10 +8,12 @@ import { canPerformOrganizationAction } from '@/domain/organizations/authorizati
 import { memberRoles,organizationRoleLabel,type Invitation,type Member } from '@/domain/organizations/member-workspace';
 import { updateMember,createInvitation,revokeInvitation,deleteOrganization } from './actions';
 import { MemberWorkspace,InvitationWorkspace } from './member-workspace';
+import { CommunityCompanySettings } from './community-settings';
+import { setCommunityCompanyName } from './community-settings-action';
 
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export default async function Organization({params,searchParams}:{
- params:Promise<{id:string}>;searchParams:Promise<{error?:string;updated?:string;invited?:string;revoked?:string;invite_error?:string;delete_error?:string}>;
+ params:Promise<{id:string}>;searchParams:Promise<{error?:string;updated?:string;invited?:string;revoked?:string;invite_error?:string;delete_error?:string;community_saved?:string;community_error?:string}>;
 }) {
  const {id}=await params;
  if(!uuid.test(id))notFound();
@@ -24,11 +26,13 @@ export default async function Organization({params,searchParams}:{
  ]);
  if(!organization)notFound();
  const isAdmin=canPerformOrganizationAction(membership?.role,membership?.status,'members.manage');
- const [result,inviteResult,flags]=await Promise.all([
+ const [result,inviteResult,communityResult,flags]=await Promise.all([
   isAdmin?supabase.rpc('list_organization_members',{p_org:id}).select('user_id,email,role,status'):null,
   isAdmin?supabase.rpc('list_organization_invitations',{p_org:id}):null,
+  isAdmin?supabase.rpc('community_settings',{p_organization_id:id}).maybeSingle():null,
   searchParams,
  ]);
+ const community=communityResult?.data as {can_manage?:unknown;allow_company_name?:unknown}|null|undefined;
  const members=(Array.isArray(result?.data)?result.data:[]) as Member[];
  const invitations=(Array.isArray(inviteResult?.data)?inviteResult.data:[]) as Invitation[];
  return <main className="auth-page"><Link href="/account" className="logo">◈ <span>PAVIS</span></Link><div className="auth-card">
@@ -42,6 +46,9 @@ export default async function Organization({params,searchParams}:{
   {flags.updated&&<p className="form-message" role="status">구성원 권한을 변경했습니다.</p>}
   {flags.error&&<p className="form-message" role="alert">변경하지 못했습니다. 입력과 권한을 확인해 주세요. 마지막 활성 관리자 해제 또는 비활성화는 제한됩니다.</p>}
   {isAdmin?<><Link href={`/account/organizations/${id}/audit`}>활동 이력 보기</Link>
+   <CommunityCompanySettings organization={id} allowed={community?.allow_company_name===true}
+    failed={!!communityResult?.error||community?.can_manage!==true||typeof community?.allow_company_name!=='boolean'}
+    saved={flags.community_saved==='1'} saveFailed={flags.community_error==='1'} action={setCommunityCompanyName}/>
    {result?.error?<p className="form-message" role="alert">구성원 목록을 불러오지 못했습니다.</p>
     :<MemberWorkspace key={id+':'+user.id} org={id} account={user.id} members={members} save={updateMember}/>}
    <h2>구성원 초대</h2>
@@ -55,6 +62,7 @@ export default async function Organization({params,searchParams}:{
     :<InvitationWorkspace key={id+':'+user.id} org={id} invitations={invitations} asOf={new Date().getTime()} revoke={revokeInvitation}/>}
    <h2>조직 삭제</h2>
    <p>다른 구성원과 초대 기록, 특허·제품 자산 및 휴지통 기록이 없는 조직만 삭제할 수 있습니다. 삭제한 조직은 나의 조직에서 30일 이내에 복구할 수 있습니다.</p>
+   <p>이 조직 소속으로 작성한 커뮤니티 글·댓글과 해당 글에 달린 댓글은 영구 삭제됩니다. 조직을 복구해도 되돌릴 수 없습니다.</p>
    <form action={deleteOrganization}><input type="hidden" name="organization" value={id}/>
     <ConfirmSubmit message={`조직 “${organization.name}”을 삭제할까요? 삭제 후 30일 이내에 나의 조직에서 복구할 수 있습니다.`}>조직 삭제</ConfirmSubmit>
    </form>
